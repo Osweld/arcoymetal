@@ -13,6 +13,7 @@ import com.arcoymetal.arcobackend.employee.internal.application.port.out.Employm
 import com.arcoymetal.arcobackend.employee.internal.domain.employment.EmploymentId;
 import com.arcoymetal.arcobackend.employee.internal.domain.employment.EmploymentPeriod;
 import com.arcoymetal.arcobackend.employee.internal.domain.employment.EndDate;
+import com.arcoymetal.arcobackend.employee.internal.domain.exception.CannotTerminateOwnEmploymentException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,6 +30,11 @@ public class TerminateEmploymentPeriodService implements TerminateEmploymentPeri
         Objects.requireNonNull(command, "TerminateEmploymentPeriodCommand cannot be null");
 
         EmploymentPeriod existingPeriod = employmentPeriodRepository.findById(command.employmentPeriodId());
+        if (command.actorEmployeeId() != null
+                && command.actorEmployeeId().equals(existingPeriod.getEmployeeId().value())) {
+            throw new CannotTerminateOwnEmploymentException();
+        }
+
         EmploymentPeriod terminatedPeriod = existingPeriod.terminate(
                 new EndDate(command.endDate()),
                 command.terminationReason()

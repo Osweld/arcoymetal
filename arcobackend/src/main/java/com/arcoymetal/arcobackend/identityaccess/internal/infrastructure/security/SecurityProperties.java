@@ -11,19 +11,18 @@ public record SecurityProperties(
         Cors cors,
         Login login
 ) {
+    public static final String DEV_DEFAULT_JWT_SECRET =
+            "arco-metal-dev-secret-change-me-in-production-min-32-bytes-key!!";
+
     public SecurityProperties {
         if (jwt == null) {
-            jwt = new Jwt(
-                    "arco-metal-dev-secret-change-me-in-production-min-32-bytes-key!!",
-                    900L,
-                    604800L
-            );
+            throw new IllegalStateException("arco.security.jwt configuration is required");
         }
         if (cookie == null) {
             cookie = new Cookie("arco_refresh_token", false, "Lax");
         }
         if (cors == null) {
-            cors = new Cors(List.of("http://localhost:4200"));
+            cors = new Cors(List.of());
         }
         if (login == null) {
             login = new Login(5);
@@ -36,7 +35,7 @@ public record SecurityProperties(
             long refreshTokenExpirationSeconds
     ) {
         public Jwt {
-            if (secret == null || secret.getBytes().length < 32) {
+            if (secret == null || secret.isBlank() || secret.getBytes().length < 32) {
                 throw new IllegalArgumentException("JWT secret must be at least 32 bytes long");
             }
             if (accessTokenExpirationSeconds <= 0) {
@@ -65,9 +64,12 @@ public record SecurityProperties(
 
     public record Cors(List<String> allowedOrigins) {
         public Cors {
-            if (allowedOrigins == null || allowedOrigins.isEmpty()) {
-                allowedOrigins = List.of("http://localhost:4200");
-            }
+            allowedOrigins = allowedOrigins == null
+                    ? List.of()
+                    : allowedOrigins.stream()
+                            .filter(origin -> origin != null && !origin.isBlank())
+                            .map(String::trim)
+                            .toList();
         }
     }
 

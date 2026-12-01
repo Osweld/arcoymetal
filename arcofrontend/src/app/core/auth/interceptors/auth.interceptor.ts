@@ -44,21 +44,25 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         error.status === 401 &&
         !isAuthLifecycleEndpoint
       ) {
-        return authService.refreshToken().pipe(
-          switchMap((session) => {
-            const retriedRequest = req.clone({
-              setHeaders: {
-                Authorization: `Bearer ${session.accessToken}`,
-              },
-              withCredentials: true,
-            });
-            return next(retriedRequest);
-          }),
-          catchError((refreshError) => {
-            authService.clearSessionAndRedirectToLogin();
-            return throwError(() => refreshError);
-          })
-        );
+        return authService
+          .refreshToken()
+          .pipe(
+            catchError((refreshError) => {
+              authService.clearSessionAndRedirectToLogin();
+              return throwError(() => refreshError);
+            })
+          )
+          .pipe(
+            switchMap((session) => {
+              const retriedRequest = req.clone({
+                setHeaders: {
+                  Authorization: `Bearer ${session.accessToken}`,
+                },
+                withCredentials: true,
+              });
+              return next(retriedRequest);
+            })
+          );
       }
 
       return throwError(() => error);

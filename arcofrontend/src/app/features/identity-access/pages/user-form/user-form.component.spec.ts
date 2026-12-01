@@ -41,16 +41,17 @@ describe('UserFormComponent', () => {
     last: true,
   };
 
-  it('loads paginated employees using employeeId and submits valid CreateUserRequest', () => {
+  it('loads unlinked employees, enforces password policy, and submits valid CreateUserRequest', () => {
     const createUser = vi.fn().mockReturnValue(of({ userId: 'usr-uuid-1' }));
+    const getLinkedEmployeeIds = vi.fn().mockReturnValue(of(['already-linked-emp']));
     const getEmployeesPage = vi.fn().mockReturnValue(of(mockEmployeesPage));
 
     TestBed.configureTestingModule({
       imports: [UserFormComponent],
       providers: [
         provideRouter([]),
-        { provide: UserService, useValue: { createUser } },
-        { provide: EmployeeService, useValue: { getEmployeesPage } },
+        { provide: UserService, useValue: { createUser, getLinkedEmployeeIds } },
+        { provide: EmployeeService, useValue: { getEmployeesPage, getEmployeeById: vi.fn() } },
       ],
     });
 
@@ -61,8 +62,16 @@ describe('UserFormComponent', () => {
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    expect(getEmployeesPage).toHaveBeenCalledWith(0, 100);
-    expect(component.employees()).toHaveLength(1);
+    expect(getEmployeesPage).toHaveBeenCalledWith(0, 50);
+    expect(component.availableEmployees()).toHaveLength(1);
+
+    // Rejects password without digit
+    component.userForm.setValue({
+      employeeId: 'emp-uuid-1',
+      email: 'carlos@arcoymetal.com.sv',
+      password: 'onlyletters',
+    });
+    expect(component.userForm.invalid).toBe(true);
 
     component.userForm.setValue({
       employeeId: 'emp-uuid-1',
@@ -97,8 +106,14 @@ describe('UserFormComponent', () => {
       imports: [UserFormComponent],
       providers: [
         provideRouter([]),
-        { provide: UserService, useValue: { createUser } },
-        { provide: EmployeeService, useValue: { getEmployeesPage: () => of(mockEmployeesPage) } },
+        {
+          provide: UserService,
+          useValue: { createUser, getLinkedEmployeeIds: () => of([]) },
+        },
+        {
+          provide: EmployeeService,
+          useValue: { getEmployeesPage: () => of(mockEmployeesPage), getEmployeeById: vi.fn() },
+        },
       ],
     });
 

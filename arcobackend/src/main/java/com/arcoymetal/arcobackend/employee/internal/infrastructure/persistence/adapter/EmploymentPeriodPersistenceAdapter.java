@@ -8,15 +8,18 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Repository;
 
+import com.arcoymetal.arcobackend.employee.internal.application.dto.EmploymentChangeRemovalAuditRecord;
 import com.arcoymetal.arcobackend.employee.internal.application.port.out.EmploymentPeriodRepository;
 import com.arcoymetal.arcobackend.employee.internal.domain.employment.EmploymentChange;
 import com.arcoymetal.arcobackend.employee.internal.domain.employment.EmploymentPeriod;
 import com.arcoymetal.arcobackend.employee.internal.domain.employment.EmploymentStatus;
 import com.arcoymetal.arcobackend.employee.internal.domain.exception.EmploymentPeriodNotFoundException;
 import com.arcoymetal.arcobackend.employee.internal.infrastructure.persistence.entity.EmploymentChangeEntity;
+import com.arcoymetal.arcobackend.employee.internal.infrastructure.persistence.entity.EmploymentChangeRemovalAuditEntity;
 import com.arcoymetal.arcobackend.employee.internal.infrastructure.persistence.entity.EmploymentPeriodEntity;
 import com.arcoymetal.arcobackend.employee.internal.infrastructure.persistence.mapper.EmploymentChangePersistenceMapper;
 import com.arcoymetal.arcobackend.employee.internal.infrastructure.persistence.mapper.EmploymentPeriodPersistenceMapper;
+import com.arcoymetal.arcobackend.employee.internal.infrastructure.persistence.repository.SpringDataEmploymentChangeRemovalAuditRepository;
 import com.arcoymetal.arcobackend.employee.internal.infrastructure.persistence.repository.SpringDataEmploymentChangeRepository;
 import com.arcoymetal.arcobackend.employee.internal.infrastructure.persistence.repository.SpringDataEmploymentPeriodRepository;
 
@@ -28,6 +31,7 @@ public class EmploymentPeriodPersistenceAdapter implements EmploymentPeriodRepos
 
     private final SpringDataEmploymentPeriodRepository springDataEmploymentPeriodRepository;
     private final SpringDataEmploymentChangeRepository springDataEmploymentChangeRepository;
+    private final SpringDataEmploymentChangeRemovalAuditRepository springDataEmploymentChangeRemovalAuditRepository;
     private final EmploymentPeriodPersistenceMapper employmentPeriodPersistenceMapper;
     private final EmploymentChangePersistenceMapper employmentChangePersistenceMapper;
 
@@ -64,6 +68,25 @@ public class EmploymentPeriodPersistenceAdapter implements EmploymentPeriodRepos
     @Override
     public void deleteChange(UUID employmentChangeId) {
         springDataEmploymentChangeRepository.deleteById(employmentChangeId);
+    }
+
+    @Override
+    public void recordChangeRemovalAudit(EmploymentChangeRemovalAuditRecord auditRecord) {
+        EmploymentChangeRemovalAuditEntity entity = new EmploymentChangeRemovalAuditEntity(
+                auditRecord.id(),
+                auditRecord.employmentPeriodId(),
+                auditRecord.employmentChangeId(),
+                auditRecord.employeeId(),
+                auditRecord.jobTitle(),
+                auditRecord.contractType(),
+                auditRecord.baseSalary(),
+                auditRecord.effectiveFrom(),
+                auditRecord.wasInitialChange(),
+                auditRecord.removalReason(),
+                auditRecord.removedBy(),
+                auditRecord.removedAt()
+        );
+        springDataEmploymentChangeRemovalAuditRepository.save(entity);
     }
 
     @Override

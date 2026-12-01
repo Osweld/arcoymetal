@@ -1,10 +1,16 @@
 import { Routes } from '@angular/router';
 import { MainLayoutComponent } from './core/layout/main-layout/main-layout.component';
-import { authGuard, roleGuard } from './core/auth/guards/auth.guard';
+import {
+  authGuard,
+  guestGuard,
+  passwordChangeRequiredGuard,
+  roleGuard,
+} from './core/auth/guards/auth.guard';
 
 export const routes: Routes = [
   {
     path: 'login',
+    canActivate: [guestGuard],
     loadComponent: () =>
       import('./features/auth/pages/login/login.component').then((m) => m.LoginComponent),
     title: 'Iniciar Sesión — Arco & Metal Mecánica',
@@ -20,7 +26,24 @@ export const routes: Routes = [
         redirectTo: 'dashboard',
       },
       {
+        path: 'settings',
+        loadComponent: () =>
+          import('./features/auth/pages/account-settings/account-settings.component').then(
+            (m) => m.AccountSettingsComponent
+          ),
+        title: 'Configuración de Cuenta — Arco & Metal Mecánica',
+      },
+      {
+        path: 'change-password',
+        loadComponent: () =>
+          import('./features/auth/pages/account-settings/account-settings.component').then(
+            (m) => m.AccountSettingsComponent
+          ),
+        title: 'Cambiar Contraseña — Arco & Metal Mecánica',
+      },
+      {
         path: 'dashboard',
+        canActivate: [passwordChangeRequiredGuard],
         loadComponent: () =>
           import('./features/dashboard/pages/dashboard-page/dashboard-page.component').then(
             (m) => m.DashboardPageComponent
@@ -29,6 +52,7 @@ export const routes: Routes = [
       },
       {
         path: 'employees',
+        canActivate: [passwordChangeRequiredGuard],
         loadComponent: () =>
           import('./features/employee/pages/employee-list/employee-list.component').then(
             (m) => m.EmployeeListComponent
@@ -37,6 +61,7 @@ export const routes: Routes = [
       },
       {
         path: 'employees/new',
+        canActivate: [passwordChangeRequiredGuard, roleGuard(['ADMINISTRATOR'])],
         loadComponent: () =>
           import('./features/employee/pages/employee-form/employee-form.component').then(
             (m) => m.EmployeeFormComponent
@@ -45,6 +70,7 @@ export const routes: Routes = [
       },
       {
         path: 'employees/:id',
+        canActivate: [passwordChangeRequiredGuard],
         loadComponent: () =>
           import('./features/employee/pages/employee-detail/employee-detail.component').then(
             (m) => m.EmployeeDetailComponent
@@ -53,7 +79,7 @@ export const routes: Routes = [
       },
       {
         path: 'users',
-        canActivate: [roleGuard(['ADMINISTRATOR'])],
+        canActivate: [passwordChangeRequiredGuard, roleGuard(['ADMINISTRATOR'])],
         loadComponent: () =>
           import('./features/identity-access/pages/user-list/user-list.component').then(
             (m) => m.UserListComponent
@@ -62,7 +88,7 @@ export const routes: Routes = [
       },
       {
         path: 'users/new',
-        canActivate: [roleGuard(['ADMINISTRATOR'])],
+        canActivate: [passwordChangeRequiredGuard, roleGuard(['ADMINISTRATOR'])],
         loadComponent: () =>
           import('./features/identity-access/pages/user-form/user-form.component').then(
             (m) => m.UserFormComponent
@@ -71,7 +97,7 @@ export const routes: Routes = [
       },
       {
         path: 'users/:id',
-        canActivate: [roleGuard(['ADMINISTRATOR'])],
+        canActivate: [passwordChangeRequiredGuard, roleGuard(['ADMINISTRATOR'])],
         loadComponent: () =>
           import('./features/identity-access/pages/user-detail/user-detail.component').then(
             (m) => m.UserDetailComponent
@@ -80,6 +106,7 @@ export const routes: Routes = [
       },
       {
         path: 'inventory',
+        canActivate: [passwordChangeRequiredGuard],
         loadComponent: () =>
           import('./shared/components/coming-soon/coming-soon.component').then(
             (m) => m.ComingSoonComponent
@@ -89,6 +116,7 @@ export const routes: Routes = [
       },
       {
         path: 'payroll',
+        canActivate: [passwordChangeRequiredGuard],
         loadComponent: () =>
           import('./shared/components/coming-soon/coming-soon.component').then(
             (m) => m.ComingSoonComponent

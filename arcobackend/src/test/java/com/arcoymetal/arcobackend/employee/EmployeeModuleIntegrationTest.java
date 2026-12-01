@@ -47,7 +47,7 @@ import tools.jackson.databind.ObjectMapper;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @RecordApplicationEvents
-@WithMockUser(roles = "MANAGER")
+@WithMockUser(roles = "ADMINISTRATOR")
 class EmployeeModuleIntegrationTest {
 
     private static final String VALID_DISTRICT_ID = "AH0101";
@@ -819,16 +819,24 @@ class EmployeeModuleIntegrationTest {
         JsonNode historyJson = objectMapper.readTree(historyResult.getResponse().getContentAsString());
         UUID initialChangeId = UUID.fromString(historyJson.get(0).get("changes").get(1).get("employmentChangeId").asString());
 
-        // 4. Attempting to delete initial change -> 409 Conflict
-        mockMvc.perform(delete("/api/v1/employment-periods/{periodId}/changes/{changeId}", periodId, initialChangeId))
+        // 4. Attempting to delete initial change while subsequent changes exist -> 409 Conflict
+        mockMvc.perform(delete("/api/v1/employment-periods/{periodId}/changes/{changeId}", periodId, initialChangeId)
+                        .param("reason", "Intento sobre cambio inicial con posteriores"))
                 .andExpect(status().isConflict());
 
+        // 4b. Reason too short (< 5 chars) -> 400 Bad Request
+        mockMvc.perform(delete("/api/v1/employment-periods/{periodId}/changes/{changeId}", periodId, latestChangeId)
+                        .param("reason", "err"))
+                .andExpect(status().isBadRequest());
+
         // 5. Attempting to delete unknown change -> 404 Not Found
-        mockMvc.perform(delete("/api/v1/employment-periods/{periodId}/changes/{changeId}", periodId, UUID.randomUUID()))
+        mockMvc.perform(delete("/api/v1/employment-periods/{periodId}/changes/{changeId}", periodId, UUID.randomUUID())
+                        .param("reason", "Cambio inexistente"))
                 .andExpect(status().isNotFound());
 
-        // 6. Deleting latest non-initial change -> 204 No Content
-        mockMvc.perform(delete("/api/v1/employment-periods/{periodId}/changes/{changeId}", periodId, latestChangeId))
+        // 6. Deleting latest non-initial change -> 204 No Content + immutable audit record
+        mockMvc.perform(delete("/api/v1/employment-periods/{periodId}/changes/{changeId}", periodId, latestChangeId)
+                        .param("reason", "Error de digitacion en salario"))
                 .andExpect(status().isNoContent());
 
         // 7. Verify history now has only the initial change and currentJobTitle reverted
@@ -840,6 +848,39 @@ class EmployeeModuleIntegrationTest {
         mockMvc.perform(get("/api/v1/employees/{id}", employeeId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currentJobTitle").value("Operadora CNC"));
+
+        // 8. Now that initial change is the ONLY change of the ACTIVE period, it CAN be removed -> 204 No Content
+        mockMvc.perform(delete("/api/v1/employment-periods/{periodId}/changes/{changeId}", periodId, initialChangeId)
+                        .param("reason", "Correccion de salario inicial erroneo"))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/employees/{id}/employment-periods", employeeId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].changes.length()").value(0));
+
+        Integer auditCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM employment_change_removal_audit WHERE employment_period_id = ?",
+                Integer.class,
+                periodId
+        );
+        assertThat(auditCount).isEqualTo(2);
+
+        // 9. Register corrected initial change on the still-ACTIVE period -> 201 Created
+        mockMvc.perform(post("/api/v1/employment-periods/{id}/changes", periodId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "jobTitle": "Operadora CNC Senior",
+                                  "contractType": "FULL_TIME",
+                                  "baseSalary": 680.00,
+                                  "effectiveFrom": "2026-01-10"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/v1/employees/{id}", employeeId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentJobTitle").value("Operadora CNC Senior"));
     }
 
     private UUID extractUuid(MvcResult result, String field) throws Exception {

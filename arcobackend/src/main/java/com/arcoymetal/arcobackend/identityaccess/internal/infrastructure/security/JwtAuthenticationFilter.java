@@ -2,6 +2,7 @@ package com.arcoymetal.arcobackend.identityaccess.internal.infrastructure.securi
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -12,6 +13,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.arcoymetal.arcobackend.identityaccess.internal.application.port.out.TokenService;
+import com.arcoymetal.arcobackend.identityaccess.internal.application.port.out.UserRepository;
+import com.arcoymetal.arcobackend.identityaccess.internal.domain.User;
+import com.arcoymetal.arcobackend.identityaccess.internal.domain.vo.UserStatus;
 import com.arcoymetal.arcobackend.shared.infrastructure.security.AuthenticatedUserPrincipal;
 
 import jakarta.servlet.FilterChain;
@@ -27,6 +31,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final TokenService tokenService;
+    private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(
@@ -41,22 +46,30 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String token = authHeader.substring(BEARER_PREFIX.length()).trim();
             try {
                 TokenService.AccessTokenClaims claims = tokenService.parseAndValidateAccessToken(token);
-                AuthenticatedUserPrincipal principal = new AuthenticatedUserPrincipal(
-                        claims.userId(),
-                        claims.employeeId(),
-                        claims.email(),
-                        claims.roles(),
-                        claims.mustChangePassword()
-                );
+                Optional<User> activeUser = userRepository.findOptionalById(claims.userId())
+                        .filter(user -> user.getUserStatus() == UserStatus.ACTIVE
+                                && user.getTokenVersion() == claims.tokenVersion());
 
-                List<SimpleGrantedAuthority> authorities = claims.roles().stream()
-                        .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
-                        .toList();
+                if (activeUser.isEmpty()) {
+                    SecurityContextHolder.clearContext();
+                } else {
+                    AuthenticatedUserPrincipal principal = new AuthenticatedUserPrincipal(
+                            claims.userId(),
+                            claims.employeeId(),
+                            claims.email(),
+                            claims.roles(),
+                            claims.mustChangePassword()
+                    );
 
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(principal, null, authorities);
-                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                    List<SimpleGrantedAuthority> authorities = claims.roles().stream()
+                            .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+                            .toList();
+
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(principal, null, authorities);
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                }
             } catch (RuntimeException ignored) {
                 SecurityContextHolder.clearContext();
             }

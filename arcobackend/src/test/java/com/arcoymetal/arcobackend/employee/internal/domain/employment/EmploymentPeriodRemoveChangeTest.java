@@ -56,11 +56,31 @@ class EmploymentPeriodRemoveChangeTest {
     }
 
     @Test
-    void shouldRejectRemovingInitialChange() {
+    void shouldAllowRemovingInitialChangeWhenItIsTheOnlyChangeInActivePeriod() {
         EmploymentPeriod period = createActivePeriodWithInitialChange();
         EmploymentChange initial = period.getEmploymentChanges().getFirst();
 
-        assertThatThrownBy(() -> period.removeLatestChange(initial.getEmploymentChangeId()))
+        EmploymentPeriod afterRemoval = period.removeLatestChange(initial.getEmploymentChangeId());
+
+        assertThat(afterRemoval.getEmploymentChanges()).isEmpty();
+        assertThat(afterRemoval.getStatus()).isEqualTo(EmploymentStatus.ACTIVE);
+    }
+
+    @Test
+    void shouldRejectRemovingInitialChangeWhenSubsequentChangesExist() {
+        EmploymentPeriod period = createActivePeriodWithInitialChange();
+        EmploymentChange initial = period.getEmploymentChanges().getFirst();
+        EmploymentChange second = EmploymentChange.create(
+                EmploymentChangeId.generate(),
+                period.getEmploymentId(),
+                new JobTitle("Soldador II"),
+                ContractType.FULL_TIME,
+                new BaseSalary(new BigDecimal("720.00")),
+                new EffectiveFrom(LocalDate.of(2026, 6, 1))
+        );
+        EmploymentPeriod withTwoChanges = period.registerChange(second);
+
+        assertThatThrownBy(() -> withTwoChanges.removeLatestChange(initial.getEmploymentChangeId()))
                 .isInstanceOf(CannotDeleteInitialEmploymentChangeException.class);
     }
 
@@ -111,5 +131,43 @@ class EmploymentPeriodRemoveChangeTest {
         );
         assertThatThrownBy(() -> terminated.removeLatestChange(second.getEmploymentChangeId()))
                 .isInstanceOf(EmploymentPeriodNotActiveException.class);
+    }
+
+    @Test
+    void shouldRequireInitialChangeDateMatchStartDateAndRejectTerminatingEmptyPeriod() {
+        EmploymentPeriod period = createActivePeriodWithInitialChange();
+        EmploymentChange initial = period.getEmploymentChanges().getFirst();
+        EmploymentPeriod emptyActivePeriod = period.removeLatestChange(initial.getEmploymentChangeId());
+
+        EmploymentChange mismatchedInitial = EmploymentChange.create(
+                EmploymentChangeId.generate(),
+                emptyActivePeriod.getEmploymentId(),
+                new JobTitle("Soldador I"),
+                ContractType.FULL_TIME,
+                new BaseSalary(new BigDecimal("650.00")),
+                new EffectiveFrom(LocalDate.of(2026, 2, 1))
+        );
+
+        assertThatThrownBy(() -> emptyActivePeriod.registerChange(mismatchedInitial))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("startDate");
+
+        assertThatThrownBy(() -> emptyActivePeriod.terminate(
+                new EndDate(LocalDate.of(2026, 6, 30)),
+                TerminationReason.RESIGNATION
+        ))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("at least one employment change");
+
+        EmploymentChange correctedInitial = EmploymentChange.create(
+                EmploymentChangeId.generate(),
+                emptyActivePeriod.getEmploymentId(),
+                new JobTitle("Soldador I"),
+                ContractType.FULL_TIME,
+                new BaseSalary(new BigDecimal("650.00")),
+                new EffectiveFrom(LocalDate.of(2026, 1, 1))
+        );
+        EmploymentPeriod restored = emptyActivePeriod.registerChange(correctedInitial);
+        assertThat(restored.getEmploymentChanges()).hasSize(1);
     }
 }

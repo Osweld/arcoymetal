@@ -177,4 +177,56 @@ describe('authInterceptor', () => {
     expect(refreshToken).toHaveBeenCalledTimes(1);
     expect(clearSessionAndRedirectToLogin).toHaveBeenCalledTimes(1);
   });
+
+  it('does NOT log out when retried request fails with a business error (409/400/403/500) after successful refresh', () => {
+    const refreshToken = vi.fn().mockReturnValue(
+      of({
+        accessToken: 'fresh-jwt-789',
+        expiresInSeconds: 900,
+        user: {
+          id: 'u-1',
+          employeeId: 'e-1',
+          email: 'admin@arcoymetal.com.sv',
+          roles: ['ADMINISTRATOR'],
+          status: 'ACTIVE',
+          mustChangePassword: false,
+        },
+      })
+    );
+    const clearSessionAndRedirectToLogin = vi.fn();
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        {
+          provide: AuthService,
+          useValue: {
+            accessToken: () => 'expired-jwt',
+            refreshToken,
+            clearSessionAndRedirectToLogin,
+          },
+        },
+      ],
+    });
+
+    const http = TestBed.inject(HttpClient);
+    const httpMock = TestBed.inject(HttpTestingController);
+
+    let receivedStatus = 0;
+    http.post('/api/v1/employment-periods', {}).subscribe({
+      error: (err) => (receivedStatus = err.status),
+    });
+
+    const firstReq = httpMock.expectOne('/api/v1/employment-periods');
+    firstReq.flush({ status: 401 }, { status: 401, statusText: 'Unauthorized' });
+
+    const retryReq = httpMock.expectOne('/api/v1/employment-periods');
+    expect(retryReq.request.headers.get('Authorization')).toBe('Bearer fresh-jwt-789');
+    retryReq.flush({ status: 409, message: 'Conflict' }, { status: 409, statusText: 'Conflict' });
+
+    expect(receivedStatus).toBe(409);
+    expect(refreshToken).toHaveBeenCalledTimes(1);
+    expect(clearSessionAndRedirectToLogin).not.toHaveBeenCalled();
+  });
 });

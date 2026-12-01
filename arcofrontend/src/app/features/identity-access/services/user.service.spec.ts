@@ -154,4 +154,19 @@ describe('UserService', () => {
 
     expect(receivedId).toBe('u-1');
   });
+
+  it('resets user password via POST /api/v1/users/:id/reset-password', () => {
+    let tempPassword: string | undefined;
+    service.resetUserPassword('u-1').subscribe((res) => (tempPassword = res.temporaryPassword));
+
+    const req = httpMock.expectOne('/api/v1/users/u-1/reset-password');
+    expect(req.request.method).toBe('POST');
+    req.flush({
+      userId: 'u-1',
+      temporaryPassword: 'Temp#99XyZa!',
+      mustChangePassword: true,
+    });
+
+    expect(tempPassword).toBe('Temp#99XyZa!');
+  });
 });

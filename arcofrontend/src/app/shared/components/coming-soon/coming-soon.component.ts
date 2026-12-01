@@ -7,7 +7,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
   template: `
     <div class="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-8 shadow-2xs space-y-5">
       <div class="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
-        <span>Módulo en Hoja de Ruta &mdash; Fase 2</span>
+        <span>Próximamente</span>
       </div>
 
       <h2 class="text-2xl font-extrabold text-slate-900">{{ title() }}</h2>
@@ -15,7 +15,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
       <div class="rounded-xl bg-slate-50 border border-slate-200 p-5">
         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
-          Capacidades Planificadas en el Monolito Modular
+          Funcionalidades Planificadas
         </h3>
         <ul class="space-y-2 text-sm text-slate-700 list-disc pl-5">
           @for (feature of features(); track feature) {
@@ -42,23 +42,23 @@ export class ComingSoonComponent {
 
   readonly title = computed(() =>
     this.moduleKey() === 'inventory'
-      ? 'Módulo de Inventario y Materiales (Inventory)'
-      : 'Módulo de Planillas y Legislación Laboral (Payroll)'
+      ? 'Inventario y Materiales'
+      : 'Planillas y Boletas de Pago'
   );
 
   readonly description = computed(() =>
     this.moduleKey() === 'inventory'
-      ? 'Este módulo gestionará el catálogo de materiales metálicos, perfiles, consumibles de soldadura y movimientos de bodega una vez completado el cierre de seguridad JWT en IdentityAccess.'
+      ? 'Este módulo gestionará el catálogo de materiales metálicos, perfiles, consumibles de soldadura y movimientos de bodega de planta.'
       : 'Este módulo automatizará el cálculo de planillas quincenales y mensuales, retenciones legales salvadoreñas (ISSS, AFP, Renta) y emisión de boletas de pago en PDF.'
   );
 
   readonly features = computed(() =>
     this.moduleKey() === 'inventory'
       ? [
-          'CRUD de productos, estructuras y materia prima metálica.',
-          'Historial inmutable de movimientos (Kardex) y ajustes de inventario.',
-          'Entradas y salidas masivas por proyecto u orden de trabajo.',
-          'Escaneo de códigos de barras mediante cámara móvil.',
+          'Catálogo de productos, estructuras y materia prima metálica.',
+          'Historial de movimientos (Kardex) y ajustes de inventario.',
+          'Entradas y salidas por proyecto u orden de trabajo.',
+          'Control de existencias mínimas y consumibles de taller.',
         ]
       : [
           'Gestión de planillas mensuales y quincenales con preservación histórica.',

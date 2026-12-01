@@ -26,6 +26,11 @@ export interface LoginCredentials {
   password: string;
 }
 
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface AuthSessionResponse {
   accessToken: string;
   expiresInSeconds: number;
@@ -50,6 +55,9 @@ export class AuthService {
     () => this._currentUser() !== null && this._accessToken() !== null
   );
   readonly isAdmin = computed(() => this.hasRole('ADMINISTRATOR'));
+  readonly mustChangePassword = computed(
+    () => this._currentUser()?.mustChangePassword ?? false
+  );
 
   /**
    * Restaura silenciosamente la sesión desde la cookie HttpOnly al iniciar/recargar la app.
@@ -102,6 +110,14 @@ export class AuthService {
     return this.http
       .get<AuthenticatedUser>(`${this.authUrl}/me`, { withCredentials: true })
       .pipe(tap((user) => this._currentUser.set(user)));
+  }
+
+  changePassword(payload: ChangePasswordPayload): Observable<AuthSessionResponse> {
+    return this.http
+      .post<AuthSessionResponse>(`${this.authUrl}/change-password`, payload, {
+        withCredentials: true,
+      })
+      .pipe(tap((session) => this.applySession(session)));
   }
 
   logout(): void {

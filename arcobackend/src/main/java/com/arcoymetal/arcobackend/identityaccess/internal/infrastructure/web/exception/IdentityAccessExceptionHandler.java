@@ -9,11 +9,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.arcoymetal.arcobackend.identityaccess.internal.domain.exception.CannotDeactivateOwnAccountException;
+import com.arcoymetal.arcobackend.identityaccess.internal.domain.exception.CannotResetOwnPasswordException;
 import com.arcoymetal.arcobackend.identityaccess.internal.domain.exception.DuplicateUserException;
 import com.arcoymetal.arcobackend.identityaccess.internal.domain.exception.InvalidCredentialsException;
+import com.arcoymetal.arcobackend.identityaccess.internal.domain.exception.InvalidCurrentPasswordException;
 import com.arcoymetal.arcobackend.identityaccess.internal.domain.exception.InvalidRefreshTokenException;
 import com.arcoymetal.arcobackend.identityaccess.internal.domain.exception.LastAdministratorCannotBeModifiedException;
 import com.arcoymetal.arcobackend.identityaccess.internal.domain.exception.ReferencedEmployeeNotFoundException;
+import com.arcoymetal.arcobackend.identityaccess.internal.domain.exception.SamePasswordNotAllowedException;
 import com.arcoymetal.arcobackend.identityaccess.internal.domain.exception.UserAccountInactiveException;
 import com.arcoymetal.arcobackend.identityaccess.internal.domain.exception.UserAlreadyHasRoleException;
 import com.arcoymetal.arcobackend.identityaccess.internal.domain.exception.UserDoesNotHaveRoleException;
@@ -39,7 +43,9 @@ public class IdentityAccessExceptionHandler {
     @ExceptionHandler({
             DuplicateUserException.class,
             UserAlreadyHasRoleException.class,
-            LastAdministratorCannotBeModifiedException.class
+            LastAdministratorCannotBeModifiedException.class,
+            CannotDeactivateOwnAccountException.class,
+            CannotResetOwnPasswordException.class
     })
     public ResponseEntity<ApiErrorResponse> handleConflict(RuntimeException exception) {
         ApiErrorResponse response = new ApiErrorResponse(
@@ -51,7 +57,12 @@ public class IdentityAccessExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
-    @ExceptionHandler({ UserMustHaveAtLeastOneRoleException.class, UserDoesNotHaveRoleException.class })
+    @ExceptionHandler({
+            UserMustHaveAtLeastOneRoleException.class,
+            UserDoesNotHaveRoleException.class,
+            InvalidCurrentPasswordException.class,
+            SamePasswordNotAllowedException.class
+    })
     public ResponseEntity<ApiErrorResponse> handleDomainBadRequest(RuntimeException exception) {
         ApiErrorResponse response = new ApiErrorResponse(
                 Instant.now(),

@@ -8,6 +8,14 @@ import com.arcoymetal.arcobackend.employee.internal.domain.employment.Terminatio
 public record TerminateEmploymentPeriodCommand(
         UUID employmentPeriodId,
         LocalDate endDate,
-        TerminationReason terminationReason
+        TerminationReason terminationReason,
+        UUID actorEmployeeId
 ) {
+    public TerminateEmploymentPeriodCommand(
+            UUID employmentPeriodId,
+            LocalDate endDate,
+            TerminationReason terminationReason
+    ) {
+        this(employmentPeriodId, endDate, terminationReason, null);
+    }
 }

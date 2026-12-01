@@ -25,7 +25,7 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
         <div>
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Directorio de Empleados</h2>
           <p class="text-sm text-slate-500">
-            Consulta paginada con búsqueda y filtros en servidor (<code class="font-mono text-xs">GET /api/v1/employees</code>)
+            Consulta, búsqueda y gestión de expedientes del personal
           </p>
         </div>
 
@@ -41,15 +41,17 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
             <span>Actualizar</span>
           </button>
 
-          <a
-            routerLink="/employees/new"
-            class="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-2xs hover:bg-amber-400 transition-colors"
-          >
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            <span>Nuevo Empleado</span>
-          </a>
+          @if (authService.isAdmin()) {
+            <a
+              routerLink="/employees/new"
+              class="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-2xs hover:bg-amber-400 transition-colors"
+            >
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Nuevo Empleado</span>
+            </a>
+          }
         </div>
       </div>
 
@@ -155,7 +157,7 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
       <div class="rounded-xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
         @if (loading()) {
           <div class="p-12 text-center text-sm text-slate-500">
-            Consultando empleados desde <code class="font-mono text-xs">GET /api/v1/employees</code>...
+            Cargando directorio de empleados...
           </div>
         } @else if (pageResult().content.length === 0) {
           <div class="p-12 text-center">
@@ -164,15 +166,17 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
               @if (searchTerm() || statusFilter()) {
                 Prueba ajustando o limpiando los filtros de búsqueda y estado laboral.
               } @else {
-                Aún no existen registros en la tabla <code class="font-mono">employee</code>.
+                Aún no existen empleados registrados en el sistema.
               }
             </p>
-            <a
-              routerLink="/employees/new"
-              class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-            >
-              + Registrar Empleado
-            </a>
+            @if (authService.isAdmin()) {
+              <a
+                routerLink="/employees/new"
+                class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              >
+                + Registrar Empleado
+              </a>
+            }
           </div>
         } @else {
           <div
@@ -251,18 +255,18 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                     <td class="px-5 py-4 text-slate-600 text-xs">
                       {{ emp.createdAt | date: 'mediumDate' }}
                     </td>
-                    <td class="px-5 py-4 text-right">
-                      <div class="inline-flex items-center gap-2">
+                    <td class="px-5 py-4 text-right whitespace-nowrap">
+                      <div class="inline-flex items-center justify-end gap-2 flex-nowrap">
                         <a
                           [routerLink]="['/employees', emp.employeeId]"
-                          class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                          class="inline-flex items-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                         >
                           Expediente
                         </a>
                         @if (authService.isAdmin()) {
                           @if (linkedEmployeeIds().has(emp.employeeId)) {
                             <span
-                              class="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800"
+                              class="inline-flex items-center whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800"
                               title="Este empleado ya cuenta con una cuenta de acceso al sistema"
                             >
                               Con usuario
@@ -271,7 +275,7 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                             <a
                               [routerLink]="['/users/new']"
                               [queryParams]="{ employeeId: emp.employeeId }"
-                              class="rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                              class="inline-flex items-center whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
                               title="Crear cuenta de acceso opcional para este empleado"
                             >
                               + Usuario
@@ -392,7 +396,7 @@ export class EmployeeListComponent implements OnInit {
         this.errorMessage.set(
           extractApiErrorMessage(
             err,
-            'No se pudo conectar con GET /api/v1/employees. Verifica que el backend Spring Boot esté en ejecución.'
+            'No se pudo cargar el directorio de empleados. Intenta nuevamente.'
           )
         );
         this.loading.set(false);

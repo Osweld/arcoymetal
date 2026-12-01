@@ -16,7 +16,11 @@ public interface SpringDataEmployeeRepository extends JpaRepository<EmployeeEnti
 
     boolean existsByEmail(String email);
 
+    Optional<EmployeeEntity> findByEmail(String email);
+
     boolean existsByDui(String dui);
+
+    Optional<EmployeeEntity> findByDui(String dui);
 
     boolean existsByNit(String nit);
 

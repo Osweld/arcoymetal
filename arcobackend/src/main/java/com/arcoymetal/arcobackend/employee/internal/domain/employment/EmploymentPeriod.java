@@ -125,6 +125,12 @@ public class EmploymentPeriod {
                     "EmploymentChange must belong to the same EmploymentPeriod");
         }
 
+        if (this.employmentChanges.isEmpty()
+                && !newChange.getEffectiveFrom().value().equals(this.startDate.value())) {
+            throw new IllegalArgumentException(
+                    "Initial employment change effectiveFrom must match employment period startDate");
+        }
+
         if (newChange.getEffectiveFrom().value().isBefore(this.startDate.value())) {
             throw new IllegalArgumentException(
                     "EffectiveFrom date cannot be before employment period startDate");
@@ -153,6 +159,11 @@ public class EmploymentPeriod {
     public EmploymentPeriod terminate(EndDate endDate, TerminationReason terminationReason) {
         if (this.status != EmploymentStatus.ACTIVE) {
             throw new EmploymentPeriodNotActiveException(this.employmentId.value());
+        }
+
+        if (this.employmentChanges.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Cannot terminate an employment period without at least one employment change");
         }
 
         Objects.requireNonNull(endDate, "EndDate cannot be null");
@@ -185,17 +196,18 @@ public class EmploymentPeriod {
                 .findFirst()
                 .orElseThrow(() -> new EmploymentChangeNotFoundException(changeId.value()));
 
-        if (this.employmentChanges.size() <= 1
-                || target.getEffectiveFrom().value().equals(this.startDate.value())) {
-            throw new CannotDeleteInitialEmploymentChangeException();
-        }
+        if (this.employmentChanges.size() > 1) {
+            if (target.getEffectiveFrom().value().equals(this.startDate.value())) {
+                throw new CannotDeleteInitialEmploymentChangeException();
+            }
 
-        EmploymentChange latest = this.employmentChanges.stream()
-                .max(Comparator.comparing(c -> c.getEffectiveFrom().value()))
-                .orElseThrow(() -> new EmploymentChangeNotFoundException(changeId.value()));
+            EmploymentChange latest = this.employmentChanges.stream()
+                    .max(Comparator.comparing(c -> c.getEffectiveFrom().value()))
+                    .orElseThrow(() -> new EmploymentChangeNotFoundException(changeId.value()));
 
-        if (!latest.getEmploymentChangeId().equals(changeId)) {
-            throw new OnlyLatestEmploymentChangeCanBeRemovedException(changeId.value());
+            if (!latest.getEmploymentChangeId().equals(changeId)) {
+                throw new OnlyLatestEmploymentChangeCanBeRemovedException(changeId.value());
+            }
         }
 
         List<EmploymentChange> remaining = this.employmentChanges.stream()

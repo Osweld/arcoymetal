@@ -12,6 +12,7 @@ public interface UserRepository {
     User findById(UUID userId);
     Optional<User> findOptionalById(UUID userId);
     Optional<User> findByEmail(String email);
+    Optional<User> findByEmployeeId(UUID employeeId);
     boolean existsByEmail(String email);
     boolean existsByEmployeeId(UUID employeeId);
     long countActiveByRole(Role role);

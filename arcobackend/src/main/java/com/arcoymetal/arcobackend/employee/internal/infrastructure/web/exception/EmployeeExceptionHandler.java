@@ -11,9 +11,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.arcoymetal.arcobackend.employee.internal.domain.exception.ActiveEmploymentPeriodAlreadyExistsException;
 import com.arcoymetal.arcobackend.employee.internal.domain.exception.CannotDeleteInitialEmploymentChangeException;
+import com.arcoymetal.arcobackend.employee.internal.domain.exception.CannotTerminateOwnEmploymentException;
 import com.arcoymetal.arcobackend.employee.internal.domain.exception.DuplicateEmployeeException;
 import com.arcoymetal.arcobackend.employee.internal.domain.exception.DuplicateEmploymentChangeDateException;
 import com.arcoymetal.arcobackend.employee.internal.domain.exception.EmployeeNotFoundException;
+import com.arcoymetal.arcobackend.employee.internal.domain.exception.EmploymentChangeLockedByPayrollException;
 import com.arcoymetal.arcobackend.employee.internal.domain.exception.EmploymentChangeNotFoundException;
 import com.arcoymetal.arcobackend.employee.internal.domain.exception.EmploymentPeriodNotActiveException;
 import com.arcoymetal.arcobackend.employee.internal.domain.exception.EmploymentPeriodNotFoundException;
@@ -47,6 +49,8 @@ public class EmployeeExceptionHandler {
             DuplicateEmploymentChangeDateException.class,
             OverlappingEmploymentPeriodException.class,
             CannotDeleteInitialEmploymentChangeException.class,
+            CannotTerminateOwnEmploymentException.class,
+            EmploymentChangeLockedByPayrollException.class,
             OnlyLatestEmploymentChangeCanBeRemovedException.class
     })
     public ResponseEntity<ApiErrorResponse> handleConflict(RuntimeException exception) {

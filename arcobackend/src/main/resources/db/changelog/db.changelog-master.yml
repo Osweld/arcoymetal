@@ -24,6 +24,9 @@ databaseChangeLog:
   - include:
       file: changes/employee/004-add-employee-emergency-contact.yaml
       relativeToChangelogFile: true
+  - include:
+      file: changes/employee/005-create-employment-change-audit.yaml
+      relativeToChangelogFile: true
 
   - include:
       file: changes/identityaccess/001-create-users.yaml

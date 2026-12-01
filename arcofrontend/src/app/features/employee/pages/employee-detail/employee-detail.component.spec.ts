@@ -111,6 +111,7 @@ describe('EmployeeDetailComponent', () => {
           provide: AuthService,
           useValue: {
             isAdmin: () => true,
+            currentUser: () => ({ id: 'admin-1', employeeId: 'other-emp' }),
           },
         },
         {
@@ -155,13 +156,54 @@ describe('EmployeeDetailComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Cuenta: roberto.user@arcoymetal.com.sv');
     expect(fixture.nativeElement.textContent).not.toContain('+ Usuario');
 
-    // 1c. Bug 3 & A2: only latest non-initial change can be removed, and salary delta is computed
+    // 1c. Bug 3 & A2: only latest change can be removed when >1 exist, single initial change is removable, and modal requires reason + checkbox
     expect(component.canRemoveChange(activeHistory[0], activeHistory[0].changes[0])).toBe(false);
     expect(component.canRemoveChange(activeHistory[0], activeHistory[0].changes[1])).toBe(true);
+    const singleChangePeriod: EmploymentPeriodDetails = {
+      ...activeHistory[0],
+      changes: [activeHistory[0].changes[0]],
+    };
+    expect(component.canRemoveChange(singleChangePeriod, singleChangePeriod.changes[0])).toBe(true);
+
     const delta = component.getSalaryDelta(activeHistory[0], activeHistory[0].changes[1]);
     expect(delta?.diff).toBe(129.5);
-    component.onRemoveChange('ep-1', 'chg-latest');
-    expect(removeChange).toHaveBeenCalledWith('ep-1', 'chg-latest');
+
+    component.openRemoveChangeModal(activeHistory[0], activeHistory[0].changes[1]);
+    fixture.detectChanges();
+    expect(component.pendingRemoveChange()?.isInitialOnly).toBe(false);
+
+    // Blocked without reason & acknowledgement or with whitespace-only reason
+    component.onConfirmRemoveChange();
+    expect(removeChange).not.toHaveBeenCalled();
+
+    component.removeChangeForm.setValue({
+      reason: '     ',
+      acknowledged: true,
+    });
+    expect(component.removeChangeForm.invalid).toBe(true);
+    component.onConfirmRemoveChange();
+    expect(removeChange).not.toHaveBeenCalled();
+
+    // Keeps modal open and displays modal error if removeChange fails
+    removeChange.mockReturnValueOnce(
+      throwError(() => ({
+        status: 409,
+        error: { message: 'Cambio bloqueado por planilla cerrada' },
+      }))
+    );
+    component.removeChangeForm.setValue({
+      reason: '  Error de captura en salario  ',
+      acknowledged: true,
+    });
+    component.onConfirmRemoveChange();
+    fixture.detectChanges();
+    expect(component.pendingRemoveChange()).not.toBeNull();
+    expect(component.removeChangeModalError()).toBe('Cambio bloqueado por planilla cerrada');
+
+    // Succeeds with trimmed reason and closes modal
+    component.onConfirmRemoveChange();
+    expect(removeChange).toHaveBeenCalledWith('ep-1', 'chg-latest', 'Error de captura en salario');
+    expect(component.pendingRemoveChange()).toBeNull();
 
     // 2. Edit form pre-selects department, municipality, and district in the DOM
     component.toggleEditMode();
@@ -195,12 +237,19 @@ describe('EmployeeDetailComponent', () => {
       baseSalary: 800,
     });
 
-    // 4. Terminate active period
+    // 4. Terminate active period requires exact employee full name confirmation (GitHub-style)
     component.togglePanel('terminate');
     component.terminateForm.setValue({
       endDate: '2026-12-31',
       terminationReason: 'MUTUAL_AGREEMENT',
+      confirmationName: 'Roberto',
     });
+    expect(component.isTerminationConfirmed()).toBe(false);
+    component.onTerminatePeriod();
+    expect(terminatePeriod).not.toHaveBeenCalled();
+
+    component.terminateForm.patchValue({ confirmationName: 'Roberto Díaz' });
+    expect(component.isTerminationConfirmed()).toBe(true);
     component.onTerminatePeriod();
 
     expect(terminatePeriod).toHaveBeenCalledWith('ep-1', {
@@ -251,6 +300,7 @@ describe('EmployeeDetailComponent', () => {
           provide: AuthService,
           useValue: {
             isAdmin: () => false,
+            currentUser: () => ({ id: 'mgr-1', employeeId: 'other-emp' }),
           },
         },
         {

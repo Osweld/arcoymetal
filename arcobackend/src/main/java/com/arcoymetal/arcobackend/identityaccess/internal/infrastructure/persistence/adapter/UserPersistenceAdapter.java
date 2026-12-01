@@ -61,6 +61,11 @@ public class UserPersistenceAdapter implements UserRepository {
     }
 
     @Override
+    public Optional<User> findByEmployeeId(UUID employeeId) {
+        return springDataUserRepository.findByEmployeeId(employeeId).map(userPersistenceMapper::toDomain);
+    }
+
+    @Override
     public boolean existsByEmail(String email) {
         return springDataUserRepository.existsByEmail(email);
     }

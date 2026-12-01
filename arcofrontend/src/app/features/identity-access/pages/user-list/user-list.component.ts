@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, map, of } from 'rxjs';
+import { catchError, forkJoin, of, switchMap } from 'rxjs';
 import { UserService } from '../../services/user.service';
 import { EmployeeService } from '../../../employee/services/employee.service';
 import {
@@ -24,10 +24,10 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900">
-            Cuentas de Usuario y Control de Acceso (RBAC)
+            Cuentas de Usuario y Accesos
           </h2>
           <p class="text-sm text-slate-500">
-            Consulta paginada conectada a <code class="font-mono text-xs">GET /api/v1/users?page={{ currentPage() }}&amp;size={{ pageSize() }}</code>
+            Administra las cuentas del personal con acceso al sistema y sus permisos
           </p>
         </div>
 
@@ -143,7 +143,7 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
           <div class="p-12 text-center">
             <p class="text-base font-semibold text-slate-800">No hay cuentas de usuario registradas</p>
             <p class="mt-1 text-xs text-slate-500">
-              Crea una cuenta vinculándola a un empleado existente del módulo <code class="font-mono">Employee</code>.
+              Crea una cuenta vinculándola a un empleado registrado en el directorio de personal.
             </p>
             <a
               routerLink="/users/new"
@@ -169,7 +169,7 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
               "
             >
               <caption id="users-table-caption" class="visually-hidden">
-                Listado paginado de cuentas de usuario y sus roles RBAC
+                Listado de cuentas de usuario y permisos asignados
               </caption>
               <thead class="bg-slate-100 text-left text-xs font-bold uppercase tracking-wider text-slate-600">
                 <tr>
@@ -186,7 +186,6 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                   <tr class="hover:bg-slate-50/80 transition-colors">
                     <th scope="row" class="px-5 py-4 text-left font-normal">
                       <div class="font-bold text-slate-900">{{ user.email }}</div>
-                      <div class="font-mono text-[11px] text-slate-400">User ID: {{ user.id }}</div>
                     </th>
                     <td class="px-5 py-4">
                       @if (employeeMap().get(user.employeeId); as emp) {
@@ -290,7 +289,7 @@ export class UserListComponent implements OnInit {
   readonly searchTerm = signal('');
   readonly statusFilter = signal<UserStatus | ''>('');
 
-  readonly employees = signal<EmployeeDetails[]>([]);
+  readonly employeeCache = signal<Record<string, EmployeeDetails>>({});
   readonly pageResult = signal<PageResult<UserSummary>>({
     content: [],
     page: 0,
@@ -306,8 +305,8 @@ export class UserListComponent implements OnInit {
 
   readonly employeeMap = computed(() => {
     const map = new Map<string, EmployeeDetails>();
-    for (const emp of this.employees()) {
-      map.set(emp.employeeId, emp);
+    for (const [id, emp] of Object.entries(this.employeeCache())) {
+      map.set(id, emp);
     }
     return map;
   });
@@ -336,31 +335,58 @@ export class UserListComponent implements OnInit {
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    forkJoin({
-      users: this.userService.getUsers(page, this.pageSize(), {
+    this.userService
+      .getUsers(page, this.pageSize(), {
         search: this.searchTerm(),
         status: this.statusFilter(),
-      }),
-      employees: this.employeeService.getEmployeesPage(0, 100).pipe(
-        map((res) => res.content),
-        catchError(() => of([] as EmployeeDetails[]))
-      ),
-    }).subscribe({
-      next: ({ users, employees }) => {
-        this.currentPage.set(users.page);
-        this.pageResult.set(users);
-        this.employees.set(employees);
-        this.loading.set(false);
-      },
-      error: (err) => {
-        this.errorMessage.set(
-          extractApiErrorMessage(
-            err,
-            'No se pudo consultar GET /api/v1/users. Verifica que el backend esté en ejecución.'
-          )
-        );
-        this.loading.set(false);
-      },
-    });
+      })
+      .pipe(
+        switchMap((users) => {
+          const cache = this.employeeCache();
+          const missingIds = Array.from(
+            new Set(users.content.map((u) => u.employeeId).filter((id) => !cache[id]))
+          );
+          if (missingIds.length === 0) {
+            return of({ users, resolved: [] as EmployeeDetails[] });
+          }
+          return forkJoin(
+            missingIds.map((id) =>
+              this.employeeService.getEmployeeById(id).pipe(catchError(() => of(null)))
+            )
+          ).pipe(
+            switchMap((results) =>
+              of({
+                users,
+                resolved: results.filter((emp): emp is EmployeeDetails => emp !== null),
+              })
+            )
+          );
+        })
+      )
+      .subscribe({
+        next: ({ users, resolved }) => {
+          this.currentPage.set(users.page);
+          this.pageResult.set(users);
+          if (resolved.length > 0) {
+            this.employeeCache.update((prev) => {
+              const next = { ...prev };
+              for (const emp of resolved) {
+                next[emp.employeeId] = emp;
+              }
+              return next;
+            });
+          }
+          this.loading.set(false);
+        },
+        error: (err) => {
+          this.errorMessage.set(
+            extractApiErrorMessage(
+              err,
+              'No se pudieron cargar las cuentas de usuario. Intenta nuevamente.'
+            )
+          );
+          this.loading.set(false);
+        },
+      });
   }
 }

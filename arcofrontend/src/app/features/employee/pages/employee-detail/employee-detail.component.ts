@@ -41,6 +41,7 @@ import {
   ResolvedLocation,
 } from '../../models/location.model';
 import { extractApiErrorMessage } from '../../../../shared/models/api-error.model';
+import { getLocalIsoDate } from '../../../../shared/utils/date.utils';
 
 @Component({
   selector: 'app-employee-detail',
@@ -61,42 +62,51 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
         </div>
 
         @if (employee(); as emp) {
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              (click)="toggleEditMode()"
-              class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
-            >
-              {{ activePanel() === 'edit' ? 'Cancelar edición' : 'Editar Expediente' }}
-            </button>
-
-            @if (activePeriod()) {
+          @if (authService.isAdmin()) {
+            <div class="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                (click)="togglePanel('change')"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-900 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                (click)="toggleEditMode()"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
               >
-                {{ activePanel() === 'change' ? 'Ocultar Cambio' : '+ Registrar Cambio Laboral' }}
+                {{ activePanel() === 'edit' ? 'Cancelar edición' : 'Editar Expediente' }}
               </button>
 
-              <button
-                type="button"
-                (click)="togglePanel('terminate')"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-100 cursor-pointer"
-              >
-                {{ activePanel() === 'terminate' ? 'Cancelar Baja' : 'Dar de Baja' }}
-              </button>
-            } @else {
-              <button
-                type="button"
-                (click)="togglePanel('period')"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-900 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
-              >
-                {{ activePanel() === 'period' ? 'Ocultar Periodo' : '+ Registrar Periodo Laboral' }}
-              </button>
-            }
+              @if (activePeriod()) {
+                <button
+                  type="button"
+                  (click)="togglePanel('change')"
+                  class="inline-flex items-center gap-1.5 rounded-xl border border-slate-900 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                >
+                  {{ activePanel() === 'change' ? 'Ocultar Cambio' : '+ Registrar Cambio Laboral' }}
+                </button>
 
-            @if (authService.isAdmin()) {
+                @if (!isOwnEmployeeRecord()) {
+                  <button
+                    type="button"
+                    (click)="togglePanel('terminate')"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-100 cursor-pointer"
+                  >
+                    {{ activePanel() === 'terminate' ? 'Cancelar Baja' : 'Dar de Baja' }}
+                  </button>
+                } @else {
+                  <span
+                    class="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-medium text-slate-500"
+                    title="No puedes dar de baja tu propio expediente laboral"
+                  >
+                    Tu expediente
+                  </span>
+                }
+              } @else {
+                <button
+                  type="button"
+                  (click)="togglePanel('period')"
+                  class="inline-flex items-center gap-1.5 rounded-xl border border-slate-900 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                >
+                  {{ activePanel() === 'period' ? 'Ocultar Periodo' : '+ Registrar Periodo Laboral' }}
+                </button>
+              }
+
               @if (linkedUser(); as user) {
                 <span
                   class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800"
@@ -113,14 +123,14 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                   + Usuario
                 </a>
               }
-            }
-          </div>
+            </div>
+          }
         }
       </div>
 
       @if (loading()) {
         <div class="rounded-xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
-          Cargando expediente desde <code class="font-mono text-xs">GET /api/v1/employees/{{ employeeId }}</code>...
+          Cargando expediente del empleado...
         </div>
       } @else if (errorMessage()) {
         <div role="alert" class="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800">
@@ -174,7 +184,6 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                   {{ emp.email }} &bull; Tel: {{ emp.phoneNumber }}
                 </p>
               }
-              <p class="mt-1 font-mono text-xs text-slate-400">ID: {{ emp.employeeId }}</p>
             </div>
 
             <div class="text-left sm:text-right">
@@ -211,7 +220,7 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
           >
             <fieldset class="space-y-4">
               <legend class="text-base font-bold text-slate-900">
-                Registrar Periodo Laboral (<code class="font-mono text-xs">POST /api/v1/employment-periods</code>)
+                Registrar Periodo Laboral
               </legend>
 
               <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -365,6 +374,10 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                     <p id="err-chg-effectiveFrom" role="alert" class="mt-1 text-xs font-medium text-rose-600">
                       La fecha de vigencia es obligatoria.
                     </p>
+                  } @else if (isInitialChangeDateMismatch()) {
+                    <p id="err-chg-effectiveFrom" role="alert" class="mt-1 text-xs font-medium text-rose-600">
+                      El cambio inicial del periodo debe coincidir con la fecha de inicio ({{ activePeriod()?.startDate }}).
+                    </p>
                   } @else if (isEffectiveFromBeforePeriodStart()) {
                     <p id="err-chg-effectiveFrom" role="alert" class="mt-1 text-xs font-medium text-rose-600">
                       La fecha de vigencia no puede ser anterior al inicio del periodo ({{ activePeriod()?.startDate }}).
@@ -478,6 +491,13 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                 Finalizar Periodo Laboral Activo (Baja)
               </legend>
 
+              <div class="rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-900 leading-relaxed">
+                <p class="font-bold">Acción crítica e irreversible en el historial laboral</p>
+                <p class="mt-1">
+                  Al confirmar la baja se cerrará el periodo laboral activo. Si el empleado cuenta con un usuario en el sistema, su cuenta será desactivada automáticamente y se cerrarán sus sesiones activas. En caso de reingreso futuro, se deberá abrir un nuevo periodo laboral.
+                </p>
+              </div>
+
               <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label for="term-endDate" class="block text-sm font-semibold text-slate-800 mb-1">
@@ -521,6 +541,27 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                   </select>
                 </div>
               </div>
+
+              <div class="border-t border-rose-100 pt-4">
+                <label for="term-confirmName" class="block text-sm font-semibold text-slate-800 mb-1">
+                  Para habilitar la baja, escribe exactamente el nombre completo:
+                  <span class="font-bold text-rose-700 select-all">{{ fullEmployeeName() }}</span>
+                </label>
+                <input
+                  id="term-confirmName"
+                  name="confirmationName"
+                  type="text"
+                  formControlName="confirmationName"
+                  autocomplete="off"
+                  [placeholder]="fullEmployeeName()"
+                  class="block w-full rounded-lg border border-rose-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+                />
+                @if (terminateForm.controls.confirmationName.value && !isTerminationConfirmed()) {
+                  <p class="mt-1 text-xs text-rose-600">
+                    El nombre ingresado no coincide exactamente con &ldquo;{{ fullEmployeeName() }}&rdquo;.
+                  </p>
+                }
+              </div>
             </fieldset>
 
             <div class="flex justify-end gap-3 pt-2">
@@ -533,8 +574,8 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
               </button>
               <button
                 type="submit"
-                [disabled]="savingAction()"
-                class="rounded-lg bg-rose-600 px-5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
+                [disabled]="savingAction() || !isTerminationConfirmed()"
+                class="rounded-lg bg-rose-600 px-5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 {{ savingAction() ? 'Finalizando periodo...' : 'Confirmar Baja Laboral' }}
               </button>
@@ -553,7 +594,7 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
           >
             <fieldset class="space-y-4">
               <legend class="text-base font-bold text-slate-900">
-                Actualizar Expediente del Empleado (<code class="font-mono text-xs">PUT /api/v1/employees/{{ emp.employeeId }}</code>)
+                Actualizar Expediente del Empleado
               </legend>
 
               <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -568,8 +609,14 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                     formControlName="firstName"
                     maxlength="100"
                     required
+                    [attr.aria-describedby]="showEditError('firstName') ? 'err-edit-firstName' : null"
                     class="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-amber-500 focus:outline-none"
                   />
+                  @if (showEditError('firstName')) {
+                    <p id="err-edit-firstName" role="alert" class="mt-1 text-xs font-medium text-rose-600">
+                      Los nombres son obligatorios (máximo 100 caracteres).
+                    </p>
+                  }
                 </div>
 
                 <div>
@@ -583,8 +630,14 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                     formControlName="lastName"
                     maxlength="100"
                     required
+                    [attr.aria-describedby]="showEditError('lastName') ? 'err-edit-lastName' : null"
                     class="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-amber-500 focus:outline-none"
                   />
+                  @if (showEditError('lastName')) {
+                    <p id="err-edit-lastName" role="alert" class="mt-1 text-xs font-medium text-rose-600">
+                      Los apellidos son obligatorios (máximo 100 caracteres).
+                    </p>
+                  }
                 </div>
 
                 <div>
@@ -601,8 +654,14 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                     spellcheck="false"
                     maxlength="254"
                     required
+                    [attr.aria-describedby]="showEditError('email') ? 'err-edit-email' : null"
                     class="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-amber-500 focus:outline-none"
                   />
+                  @if (showEditError('email')) {
+                    <p id="err-edit-email" role="alert" class="mt-1 text-xs font-medium text-rose-600">
+                      Ingresa un correo electrónico válido.
+                    </p>
+                  }
                 </div>
 
                 <div>
@@ -620,8 +679,14 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                     maxlength="8"
                     formControlName="phoneNumber"
                     required
+                    [attr.aria-describedby]="showEditError('phoneNumber') ? 'err-edit-phone' : null"
                     class="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-amber-500 focus:outline-none"
                   />
+                  @if (showEditError('phoneNumber')) {
+                    <p id="err-edit-phone" role="alert" class="mt-1 text-xs font-medium text-rose-600">
+                      El teléfono debe contener exactamente 8 dígitos numéricos.
+                    </p>
+                  }
                 </div>
 
                 <div>
@@ -711,6 +776,7 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                     name="districtId"
                     formControlName="districtId"
                     required
+                    [attr.aria-describedby]="showEditError('districtId') ? 'err-edit-dist' : null"
                     class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"
                   >
                     <option value="">Selecciona...</option>
@@ -718,6 +784,11 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                       <option [value]="dist.id">{{ dist.name }}</option>
                     }
                   </select>
+                  @if (showEditError('districtId')) {
+                    <p id="err-edit-dist" role="alert" class="mt-1 text-xs font-medium text-rose-600">
+                      Selecciona un distrito válido.
+                    </p>
+                  }
                 </div>
               </div>
 
@@ -732,8 +803,14 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                   maxlength="150"
                   formControlName="addressLine"
                   required
+                  [attr.aria-describedby]="showEditError('addressLine') ? 'err-edit-address' : null"
                   class="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-amber-500 focus:outline-none"
                 />
+                @if (showEditError('addressLine')) {
+                  <p id="err-edit-address" role="alert" class="mt-1 text-xs font-medium text-rose-600">
+                    La dirección exacta es obligatoria (máximo 150 caracteres).
+                  </p>
+                }
               </div>
 
               <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -751,8 +828,14 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                     spellcheck="false"
                     formControlName="dui"
                     required
+                    [attr.aria-describedby]="showEditError('dui') ? 'err-edit-dui' : null"
                     class="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 font-mono text-sm text-slate-900"
                   />
+                  @if (showEditError('dui')) {
+                    <p id="err-edit-dui" role="alert" class="mt-1 text-xs font-medium text-rose-600">
+                      Ingresa un DUI válido (9 dígitos o formato 00000000-0).
+                    </p>
+                  }
                 </div>
 
                 <div>
@@ -768,8 +851,14 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                     autocapitalize="off"
                     spellcheck="false"
                     formControlName="nit"
+                    [attr.aria-describedby]="showEditError('nit') ? 'err-edit-nit' : null"
                     class="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 font-mono text-sm text-slate-900"
                   />
+                  @if (showEditError('nit')) {
+                    <p id="err-edit-nit" role="alert" class="mt-1 text-xs font-medium text-rose-600">
+                      Ingresa un NIT válido (14 dígitos o formato 0000-000000-000-0).
+                    </p>
+                  }
                 </div>
 
                 <div>
@@ -785,8 +874,14 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                     autocapitalize="off"
                     spellcheck="false"
                     formControlName="isss"
+                    [attr.aria-describedby]="showEditError('isss') ? 'err-edit-isss' : null"
                     class="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 font-mono text-sm text-slate-900"
                   />
+                  @if (showEditError('isss')) {
+                    <p id="err-edit-isss" role="alert" class="mt-1 text-xs font-medium text-rose-600">
+                      Ingresa un número de ISSS válido (9 dígitos o formato 00000000-0).
+                    </p>
+                  }
                 </div>
 
                 <div>
@@ -802,8 +897,14 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                     autocapitalize="off"
                     spellcheck="false"
                     formControlName="nup"
+                    [attr.aria-describedby]="showEditError('nup') ? 'err-edit-nup' : null"
                     class="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 font-mono text-sm text-slate-900"
                   />
+                  @if (showEditError('nup')) {
+                    <p id="err-edit-nup" role="alert" class="mt-1 text-xs font-medium text-rose-600">
+                      Ingresa un NUP válido (9 dígitos o formato 00000000-0).
+                    </p>
+                  }
                 </div>
               </div>
 
@@ -833,8 +934,14 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                     maxlength="150"
                     formControlName="emergencyContactName"
                     placeholder="Ej. María López (Esposa)"
+                    [attr.aria-describedby]="showEditError('emergencyContactName') ? 'err-edit-emergencyContactName' : null"
                     class="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-amber-500 focus:outline-none"
                   />
+                  @if (showEditError('emergencyContactName')) {
+                    <p id="err-edit-emergencyContactName" role="alert" class="mt-1 text-xs font-medium text-rose-600">
+                      El nombre del contacto de emergencia no puede exceder 150 caracteres.
+                    </p>
+                  }
                 </div>
 
                 <div>
@@ -918,7 +1025,7 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                   @if (resolvedLocation(); as loc) {
                     {{ loc.department.name }} / {{ loc.municipality.name }} / {{ loc.district.name }}
                   } @else {
-                    Distrito ID: {{ emp.districtId }}
+                    {{ emp.districtId }}
                   }
                 </dd>
               </div>
@@ -1027,100 +1134,233 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
                     }
                   </div>
 
-                  <div
-                    tabindex="0"
-                    role="region"
-                    [attr.aria-label]="'Cambios del periodo iniciado el ' + period.startDate"
-                    class="table-wrapper rounded-lg border border-slate-200"
-                  >
-                    <table
-                      style="
-                        --label-2: 'Cargo / Puesto';
-                        --label-3: 'Contrato';
-                        --label-4: 'Salario Base';
-                        --label-5: 'Acciones';
-                      "
+                  @if (period.changes.length === 0) {
+                    <div class="rounded-lg border border-amber-300 bg-amber-50 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p class="text-sm font-bold text-amber-900">
+                          {{
+                            period.status === 'ACTIVE'
+                              ? 'Periodo activo sin condiciones salariales vigentes'
+                              : 'Periodo laboral sin cambios registrados'
+                          }}
+                        </p>
+                        <p class="text-xs text-amber-800 mt-0.5">
+                          {{
+                            period.status === 'ACTIVE'
+                              ? 'El cambio inicial de este periodo fue eliminado. Registra las condiciones iniciales correctas (cargo, modalidad de contrato y salario base).'
+                              : 'Este periodo finalizado no cuenta con cambios salariales asociados.'
+                          }}
+                        </p>
+                      </div>
+                      @if (authService.isAdmin() && period.status === 'ACTIVE') {
+                        <button
+                          type="button"
+                          (click)="openInitialChangePanel(period.startDate)"
+                          class="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                        >
+                          + Registrar Cambio Inicial
+                        </button>
+                      }
+                    </div>
+                  } @else {
+                    <div
+                      tabindex="0"
+                      role="region"
+                      [attr.aria-label]="'Cambios del periodo iniciado el ' + period.startDate"
+                      class="table-wrapper rounded-lg border border-slate-200"
                     >
-                      <thead class="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                        <tr>
-                          <th scope="col" class="px-4 py-2.5 border-b border-slate-200">Vigente Desde</th>
-                          <th scope="col" class="px-4 py-2.5 border-b border-slate-200">Cargo / Puesto</th>
-                          <th scope="col" class="px-4 py-2.5 border-b border-slate-200">Contrato</th>
-                          <th scope="col" class="px-4 py-2.5 border-b border-slate-200 text-right">Salario Base</th>
-                          <th scope="col" class="px-4 py-2.5 border-b border-slate-200 text-right">Acciones</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-slate-100 text-sm">
-                        @for (change of period.changes; track change.employmentChangeId) {
+                      <table
+                        style="
+                          --label-2: 'Cargo / Puesto';
+                          --label-3: 'Contrato';
+                          --label-4: 'Salario Base';
+                          --label-5: 'Acciones';
+                        "
+                      >
+                        <thead class="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-600">
                           <tr>
-                            <th scope="row" class="px-4 py-3 text-left font-medium text-slate-700">
-                              {{ change.effectiveFrom | date: 'mediumDate' }}
-                            </th>
-                            <td class="px-4 py-3 font-semibold text-slate-900">
-                              {{ change.jobTitle }}
-                            </td>
-                            <td class="px-4 py-3 text-xs text-slate-600">
-                              {{ contractLabels[change.contractType] }}
-                            </td>
-                            <td class="px-4 py-3 text-right font-mono font-bold text-slate-900">
-                              <div>{{ change.baseSalary | currency: 'USD' : 'symbol' : '1.2-2' }}</div>
-                              @if (getSalaryDelta(period, change); as delta) {
-                                <div
-                                  class="text-[11px] font-semibold"
-                                  [class.text-emerald-700]="delta.diff > 0"
-                                  [class.text-rose-700]="delta.diff < 0"
-                                >
-                                  {{ delta.diff > 0 ? '+' : '' }}{{ delta.diff | currency: 'USD' : 'symbol' : '1.2-2' }}
-                                  @if (delta.percent !== null) {
-                                    ({{ delta.percent > 0 ? '+' : '' }}{{ delta.percent | number: '1.1-1' }}%)
-                                  }
-                                </div>
-                              }
-                            </td>
-                            <td class="px-4 py-3 text-right">
-                              @if (canRemoveChange(period, change)) {
-                                @if (confirmDeleteChangeId() === change.employmentChangeId) {
-                                  <div class="inline-flex items-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      [disabled]="savingAction()"
-                                      (click)="onRemoveChange(period.employmentPeriodId, change.employmentChangeId)"
-                                      class="rounded-md bg-rose-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
-                                    >
-                                      Confirmar
-                                    </button>
-                                    <button
-                                      type="button"
-                                      (click)="confirmDeleteChangeId.set(null)"
-                                      class="rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                                    >
-                                      Cancelar
-                                    </button>
+                            <th scope="col" class="px-4 py-2.5 border-b border-slate-200">Vigente Desde</th>
+                            <th scope="col" class="px-4 py-2.5 border-b border-slate-200">Cargo / Puesto</th>
+                            <th scope="col" class="px-4 py-2.5 border-b border-slate-200">Contrato</th>
+                            <th scope="col" class="px-4 py-2.5 border-b border-slate-200 text-right">Salario Base</th>
+                            <th scope="col" class="px-4 py-2.5 border-b border-slate-200 text-right">Acciones</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-sm">
+                          @for (change of period.changes; track change.employmentChangeId) {
+                            <tr>
+                              <th scope="row" class="px-4 py-3 text-left font-medium text-slate-700">
+                                {{ change.effectiveFrom | date: 'mediumDate' }}
+                              </th>
+                              <td class="px-4 py-3 font-semibold text-slate-900">
+                                {{ change.jobTitle }}
+                              </td>
+                              <td class="px-4 py-3 text-xs text-slate-600">
+                                {{ contractLabels[change.contractType] }}
+                              </td>
+                              <td class="px-4 py-3 text-right font-mono font-bold text-slate-900">
+                                <div>{{ change.baseSalary | currency: 'USD' : 'symbol' : '1.2-2' }}</div>
+                                @if (getSalaryDelta(period, change); as delta) {
+                                  <div
+                                    class="text-[11px] font-semibold"
+                                    [class.text-emerald-700]="delta.diff > 0"
+                                    [class.text-rose-700]="delta.diff < 0"
+                                  >
+                                    {{ delta.diff > 0 ? '+' : '' }}{{ delta.diff | currency: 'USD' : 'symbol' : '1.2-2' }}
+                                    @if (delta.percent !== null) {
+                                      ({{ delta.percent > 0 ? '+' : '' }}{{ delta.percent | number: '1.1-1' }}%)
+                                    }
                                   </div>
-                                } @else {
+                                }
+                              </td>
+                              <td class="px-4 py-3 text-right whitespace-nowrap">
+                                @if (canRemoveChange(period, change)) {
                                   <button
                                     type="button"
-                                    (click)="confirmDeleteChangeId.set(change.employmentChangeId)"
-                                    class="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
-                                    title="Eliminar este último cambio si fue registrado por error"
+                                    (click)="openRemoveChangeModal(period, change)"
+                                    class="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer whitespace-nowrap"
+                                    title="Eliminar este cambio si fue registrado por error"
                                   >
                                     Eliminar
                                   </button>
+                                } @else {
+                                  <span class="text-[11px] text-slate-400">&mdash;</span>
                                 }
-                              } @else {
-                                <span class="text-[11px] text-slate-400">&mdash;</span>
-                              }
-                            </td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
-                  </div>
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
                 </div>
               }
             </div>
           }
         </section>
+
+        <!-- Conscious Confirmation Modal for Removing an Employment Change -->
+        @if (pendingRemoveChange(); as pending) {
+          <div
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="remove-change-modal-title"
+          >
+            <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-5">
+              <div>
+                <h3 id="remove-change-modal-title" class="text-lg font-extrabold text-slate-900">
+                  Confirmar Eliminación de Cambio Laboral
+                </h3>
+                <p class="mt-1 text-xs text-slate-500">
+                  Esta acción elimina el registro del historial operativo y guarda un rastro de auditoría con el motivo indicado.
+                </p>
+              </div>
+
+              @if (pending.isInitialOnly) {
+                <div class="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 leading-relaxed">
+                  <p class="font-bold">Advertencia: cambio inicial único del periodo</p>
+                  <p class="mt-1">
+                    Este es el único cambio registrado en el periodo activo iniciado el <strong>{{ pending.period.startDate | date: 'mediumDate' }}</strong>. Al eliminarlo, el periodo permanecerá activo sin condiciones salariales vigentes hasta que registres el cambio inicial correcto.
+                  </p>
+                </div>
+              } @else {
+                <div class="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-900 leading-relaxed">
+                  <p class="font-bold">Restitución de vigencia previa</p>
+                  <p class="mt-1">
+                    Al eliminar este último cambio, volverán a quedar vigentes el cargo, contrato y salario del cambio inmediatamente anterior.
+                  </p>
+                </div>
+              }
+
+              <!-- Exact Change Summary -->
+              <dl class="rounded-xl border border-slate-200 bg-slate-50 p-4 grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <dt class="text-slate-500">Fecha de vigencia</dt>
+                  <dd class="font-bold text-slate-900 mt-0.5">
+                    {{ pending.change.effectiveFrom | date: 'mediumDate' }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-slate-500">Salario base</dt>
+                  <dd class="font-mono font-bold text-slate-900 mt-0.5">
+                    {{ pending.change.baseSalary | currency: 'USD' : 'symbol' : '1.2-2' }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-slate-500">Cargo / Puesto</dt>
+                  <dd class="font-semibold text-slate-900 mt-0.5">{{ pending.change.jobTitle }}</dd>
+                </div>
+                <div>
+                  <dt class="text-slate-500">Modalidad de contrato</dt>
+                  <dd class="font-semibold text-slate-900 mt-0.5">
+                    {{ contractLabels[pending.change.contractType] }}
+                  </dd>
+                </div>
+              </dl>
+
+              <form [formGroup]="removeChangeForm" (ngSubmit)="onConfirmRemoveChange()" novalidate class="space-y-4">
+                @if (removeChangeModalError()) {
+                  <div
+                    role="alert"
+                    aria-live="assertive"
+                    class="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800"
+                  >
+                    {{ removeChangeModalError() }}
+                  </div>
+                }
+                <div>
+                  <label for="remove-reason" class="block text-xs font-bold text-slate-800 mb-1">
+                    Motivo de eliminación (auditoría) <span class="text-rose-600">*</span>
+                  </label>
+                  <textarea
+                    id="remove-reason"
+                    name="reason"
+                    rows="2"
+                    formControlName="reason"
+                    maxlength="255"
+                    placeholder="Ej. Error de digitación en el salario base asignado..."
+                    class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+                  ></textarea>
+                  @if (removeChangeForm.controls.reason.invalid && removeChangeForm.controls.reason.touched) {
+                    <p role="alert" class="mt-1 text-xs font-medium text-rose-600">
+                      Indica un motivo claro (entre 5 y 255 caracteres).
+                    </p>
+                  }
+                </div>
+
+                <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    formControlName="acknowledged"
+                    class="mt-0.5 h-4 w-4 accent-rose-600 shrink-0"
+                  />
+                  <span>
+                    Confirmo que este cambio laboral fue registrado por error y deseo eliminarlo del historial.
+                  </span>
+                </label>
+
+                <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    (click)="closeRemoveChangeModal()"
+                    [disabled]="savingAction()"
+                    class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    [disabled]="savingAction() || removeChangeForm.invalid"
+                    class="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    {{ savingAction() ? 'Eliminando...' : 'Eliminar Cambio Laboral' }}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        }
       }
     </div>
   `,
@@ -1150,7 +1390,12 @@ export class EmployeeDetailComponent implements OnInit {
   readonly changeSubmitAttempted = signal(false);
   readonly terminateSubmitAttempted = signal(false);
   readonly editSubmitAttempted = signal(false);
-  readonly confirmDeleteChangeId = signal<string | null>(null);
+  readonly pendingRemoveChange = signal<{
+    period: EmploymentPeriodDetails;
+    change: EmploymentChangeDetails;
+    isInitialOnly: boolean;
+  } | null>(null);
+  readonly removeChangeModalError = signal<string | null>(null);
 
   readonly selectedDepartmentId = signal<string>('');
   readonly selectedMunicipalityId = signal<string>('');
@@ -1166,6 +1411,17 @@ export class EmployeeDetailComponent implements OnInit {
   readonly activePeriod = computed<EmploymentPeriodDetails | null>(
     () => this.employmentHistory().find((p) => p.status === 'ACTIVE') ?? null
   );
+
+  readonly fullEmployeeName = computed<string>(() => {
+    const emp = this.employee();
+    return emp ? `${emp.firstName} ${emp.lastName}`.trim() : '';
+  });
+
+  readonly isOwnEmployeeRecord = computed<boolean>(() => {
+    const emp = this.employee();
+    const currentUser = this.authService.currentUser();
+    return Boolean(emp && currentUser && currentUser.employeeId === emp.employeeId);
+  });
 
   readonly currentEmployment = computed<EmploymentChangeDetails | null>(() => {
     const changes = this.activePeriod()?.changes ?? [];
@@ -1243,22 +1499,28 @@ export class EmployeeDetailComponent implements OnInit {
   );
 
   readonly employmentPeriodForm = this.fb.nonNullable.group({
-    startDate: [new Date().toISOString().slice(0, 10), [Validators.required]],
+    startDate: [getLocalIsoDate(), [Validators.required]],
     jobTitle: ['', [Validators.required, Validators.maxLength(100)]],
     contractType: ['FULL_TIME' as ContractType, [Validators.required]],
     baseSalary: ['', [Validators.required, Validators.pattern(/^\d+(?:\.\d{1,2})?$/)]],
   });
 
   readonly registerChangeForm = this.fb.nonNullable.group({
-    effectiveFrom: [new Date().toISOString().slice(0, 10), [Validators.required]],
+    effectiveFrom: [getLocalIsoDate(), [Validators.required]],
     jobTitle: ['', [Validators.required, Validators.maxLength(100)]],
     contractType: ['FULL_TIME' as ContractType, [Validators.required]],
     baseSalary: ['', [Validators.required, Validators.pattern(/^\d+(?:\.\d{1,2})?$/)]],
   });
 
   readonly terminateForm = this.fb.nonNullable.group({
-    endDate: [new Date().toISOString().slice(0, 10), [Validators.required]],
+    endDate: [getLocalIsoDate(), [Validators.required]],
     terminationReason: ['RESIGNATION' as TerminationReason, [Validators.required]],
+    confirmationName: [''],
+  });
+
+  readonly removeChangeForm = this.fb.nonNullable.group({
+    reason: ['', [Validators.required, trimmedLengthValidator(5, 255)]],
+    acknowledged: [false, [Validators.requiredTrue]],
   });
 
   ngOnInit(): void {
@@ -1315,15 +1577,24 @@ export class EmployeeDetailComponent implements OnInit {
     this.changeSubmitAttempted.set(false);
     this.terminateSubmitAttempted.set(false);
     this.editSubmitAttempted.set(false);
-    this.confirmDeleteChangeId.set(null);
+    this.pendingRemoveChange.set(null);
 
     if (nextPanel === 'change') {
+      const period = this.activePeriod();
       const current = this.currentEmployment();
+      const defaultDate =
+        period && period.changes.length === 0 ? period.startDate : getLocalIsoDate();
       this.registerChangeForm.reset({
-        effectiveFrom: new Date().toISOString().slice(0, 10),
+        effectiveFrom: defaultDate,
         jobTitle: current?.jobTitle ?? '',
         contractType: current?.contractType ?? 'FULL_TIME',
         baseSalary: current ? current.baseSalary.toFixed(2) : '',
+      });
+    } else if (nextPanel === 'terminate') {
+      this.terminateForm.reset({
+        endDate: getLocalIsoDate(),
+        terminationReason: 'RESIGNATION',
+        confirmationName: '',
       });
     }
   }
@@ -1360,6 +1631,14 @@ export class EmployeeDetailComponent implements OnInit {
     return control.invalid && (control.touched || this.editSubmitAttempted());
   }
 
+  isInitialChangeDateMismatch(): boolean {
+    const period = this.activePeriod();
+    if (!period || period.changes.length > 0) return false;
+    const effectiveFrom = this.registerChangeForm.controls.effectiveFrom.value;
+    if (!effectiveFrom) return false;
+    return effectiveFrom !== period.startDate;
+  }
+
   isEffectiveFromBeforePeriodStart(): boolean {
     const startDate = this.activePeriod()?.startDate;
     const effectiveFrom = this.registerChangeForm.controls.effectiveFrom.value;
@@ -1374,9 +1653,31 @@ export class EmployeeDetailComponent implements OnInit {
     return endDate < startDate;
   }
 
+  isTerminationConfirmed(): boolean {
+    const expected = this.fullEmployeeName();
+    if (!expected) return false;
+    return this.terminateForm.controls.confirmationName.value.trim() === expected;
+  }
+
+  openInitialChangePanel(periodStartDate: string): void {
+    this.activePanel.set('change');
+    this.saveSuccessMessage.set(null);
+    this.actionError.set(null);
+    this.changeSubmitAttempted.set(false);
+    this.registerChangeForm.reset({
+      effectiveFrom: periodStartDate,
+      jobTitle: '',
+      contractType: 'FULL_TIME',
+      baseSalary: '',
+    });
+  }
+
   canRemoveChange(period: EmploymentPeriodDetails, change: EmploymentChangeDetails): boolean {
-    if (period.status !== 'ACTIVE' || period.changes.length <= 1) {
+    if (!this.authService.isAdmin() || period.status !== 'ACTIVE' || period.changes.length === 0) {
       return false;
+    }
+    if (period.changes.length === 1) {
+      return true;
     }
     if (change.effectiveFrom === period.startDate) {
       return false;
@@ -1385,6 +1686,61 @@ export class EmployeeDetailComponent implements OnInit {
       candidate.effectiveFrom > acc.effectiveFrom ? candidate : acc
     );
     return latest.employmentChangeId === change.employmentChangeId;
+  }
+
+  openRemoveChangeModal(period: EmploymentPeriodDetails, change: EmploymentChangeDetails): void {
+    this.actionError.set(null);
+    this.removeChangeModalError.set(null);
+    this.saveSuccessMessage.set(null);
+    this.removeChangeForm.reset({ reason: '', acknowledged: false });
+    this.pendingRemoveChange.set({
+      period,
+      change,
+      isInitialOnly: period.changes.length === 1,
+    });
+  }
+
+  closeRemoveChangeModal(): void {
+    this.pendingRemoveChange.set(null);
+    this.removeChangeModalError.set(null);
+    this.removeChangeForm.reset({ reason: '', acknowledged: false });
+  }
+
+  onConfirmRemoveChange(): void {
+    const pending = this.pendingRemoveChange();
+    if (!pending) return;
+
+    if (this.removeChangeForm.invalid) {
+      this.removeChangeForm.markAllAsTouched();
+      return;
+    }
+
+    const reason = this.removeChangeForm.controls.reason.value.trim();
+    this.removeChangeModalError.set(null);
+    this.actionError.set(null);
+    this.savingAction.set(true);
+
+    this.employmentPeriodService
+      .removeChange(pending.period.employmentPeriodId, pending.change.employmentChangeId, reason)
+      .subscribe({
+        next: () => {
+          this.savingAction.set(false);
+          this.removeChangeModalError.set(null);
+          this.pendingRemoveChange.set(null);
+          this.saveSuccessMessage.set(
+            pending.isInitialOnly
+              ? 'Cambio inicial eliminado. Registra las condiciones iniciales correctas del periodo.'
+              : 'Último cambio laboral eliminado correctamente.'
+          );
+          this.loadData();
+        },
+        error: (err) => {
+          this.savingAction.set(false);
+          this.removeChangeModalError.set(
+            extractApiErrorMessage(err, 'No se pudo eliminar el cambio laboral.')
+          );
+        },
+      });
   }
 
   getSalaryDelta(
@@ -1404,27 +1760,6 @@ export class EmployeeDetailComponent implements OnInit {
     if (diff === 0) return null;
     const percent = previous.baseSalary > 0 ? (diff / previous.baseSalary) * 100 : null;
     return { diff, percent };
-  }
-
-  onRemoveChange(periodId: string, changeId: string): void {
-    this.actionError.set(null);
-    this.savingAction.set(true);
-
-    this.employmentPeriodService.removeChange(periodId, changeId).subscribe({
-      next: () => {
-        this.savingAction.set(false);
-        this.confirmDeleteChangeId.set(null);
-        this.saveSuccessMessage.set('Último cambio laboral eliminado correctamente.');
-        this.loadData();
-      },
-      error: (err) => {
-        this.savingAction.set(false);
-        this.confirmDeleteChangeId.set(null);
-        this.actionError.set(
-          extractApiErrorMessage(err, 'No se pudo eliminar el cambio laboral.')
-        );
-      },
-    });
   }
 
   onSaveEmployee(): void {
@@ -1498,7 +1833,7 @@ export class EmployeeDetailComponent implements OnInit {
         this.activePanel.set('none');
         this.saveSuccessMessage.set('Periodo laboral activo registrado correctamente.');
         this.employmentPeriodForm.reset({
-          startDate: new Date().toISOString().slice(0, 10),
+          startDate: getLocalIsoDate(),
           jobTitle: '',
           contractType: 'FULL_TIME',
           baseSalary: '',
@@ -1523,7 +1858,11 @@ export class EmployeeDetailComponent implements OnInit {
     this.changeSubmitAttempted.set(true);
     this.actionError.set(null);
 
-    if (this.registerChangeForm.invalid || this.isEffectiveFromBeforePeriodStart()) {
+    if (
+      this.registerChangeForm.invalid ||
+      this.isInitialChangeDateMismatch() ||
+      this.isEffectiveFromBeforePeriodStart()
+    ) {
       this.registerChangeForm.markAllAsTouched();
       return;
     }
@@ -1562,7 +1901,11 @@ export class EmployeeDetailComponent implements OnInit {
     this.terminateSubmitAttempted.set(true);
     this.actionError.set(null);
 
-    if (this.terminateForm.invalid || this.isEndDateBeforePeriodStart()) {
+    if (
+      this.terminateForm.invalid ||
+      this.isEndDateBeforePeriodStart() ||
+      !this.isTerminationConfirmed()
+    ) {
       this.terminateForm.markAllAsTouched();
       return;
     }
@@ -1661,4 +2004,18 @@ function emergencyContactPairValidator(group: AbstractControl): ValidationErrors
     return { incompleteEmergencyContact: true };
   }
   return null;
+}
+
+function trimmedLengthValidator(min: number, max: number) {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const raw = (control.value ?? '') as string;
+    const trimmed = raw.trim();
+    if (trimmed.length < min) {
+      return { trimmedMinLength: { requiredLength: min, actualLength: trimmed.length } };
+    }
+    if (trimmed.length > max) {
+      return { trimmedMaxLength: { requiredLength: max, actualLength: trimmed.length } };
+    }
+    return null;
+  };
 }

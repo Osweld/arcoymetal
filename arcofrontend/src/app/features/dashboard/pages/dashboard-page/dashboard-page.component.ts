@@ -23,28 +23,28 @@ import { ROLE_LABELS, UserSummary } from '../../../identity-access/models/user.m
         <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div class="space-y-2 max-w-2xl">
             <div class="inline-flex items-center gap-2 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-400 border border-amber-500/30">
-              <span>Arquitectura Hexagonal &bull; Monolito Modular</span>
+              <span>Arco &amp; Metal Mecánica &bull; Panel Operativo</span>
             </div>
             <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">
               Panel de Control Administrativo
             </h2>
             <p class="text-sm text-slate-300 leading-relaxed">
-              Centralización de expedientes de empleados, jerarquía geográfica de El Salvador, control de acceso basado en roles (RBAC) y planilla operativa.
+              Gestión centralizada de expedientes del personal, historial laboral, cuentas de acceso y operaciones administrativas.
             </p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-3">
-            <a
-              routerLink="/employees/new"
-              class="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-xs hover:bg-amber-400 transition-colors"
-            >
-              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
-              <span>Registrar Empleado</span>
-            </a>
+          @if (authService.isAdmin()) {
+            <div class="flex flex-wrap items-center gap-3">
+              <a
+                routerLink="/employees/new"
+                class="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-xs hover:bg-amber-400 transition-colors"
+              >
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Registrar Empleado</span>
+              </a>
 
-            @if (authService.isAdmin()) {
               <a
                 routerLink="/users/new"
                 class="inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-800/80 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 transition-colors"
@@ -58,8 +58,8 @@ import { ROLE_LABELS, UserSummary } from '../../../identity-access/models/user.m
                 </svg>
                 <span>Nueva Cuenta de Usuario</span>
               </a>
-            }
-          </div>
+            </div>
+          }
         </div>
       </section>
 
@@ -76,9 +76,9 @@ import { ROLE_LABELS, UserSummary } from '../../../identity-access/models/user.m
             />
           </svg>
           <div>
-            <p class="font-semibold">Backend Spring Boot no detectado en <code class="font-mono text-xs bg-amber-100 px-1.5 py-0.5 rounded">localhost:8080</code></p>
+            <p class="font-semibold">No se pudo establecer conexión con el servidor</p>
             <p class="mt-0.5 text-xs text-amber-800">
-              Inicia <code class="font-mono">arcobackend</code> para consultar y persistir datos reales en PostgreSQL. El proxy de Angular (<code class="font-mono">/api/v1/*</code>) ya está configurado.
+              Verifica tu conexión o intenta recargar la página en unos momentos.
             </p>
           </div>
         </div>
@@ -98,7 +98,7 @@ import { ROLE_LABELS, UserSummary } from '../../../identity-access/models/user.m
             </span>
           </div>
           <p class="mt-3 text-3xl font-extrabold text-slate-900">{{ totalEmployeesCount() }}</p>
-          <p class="mt-1 text-xs text-slate-500">Expedientes registrados en módulo Employee</p>
+          <p class="mt-1 text-xs text-slate-500">Expedientes de personal registrados</p>
         </div>
 
         @if (authService.isAdmin()) {
@@ -114,7 +114,7 @@ import { ROLE_LABELS, UserSummary } from '../../../identity-access/models/user.m
               </span>
             </div>
             <p class="mt-3 text-3xl font-extrabold text-slate-900">{{ totalUsersCount() }}</p>
-            <p class="mt-1 text-xs text-slate-500">Vinculadas 1:1 en IdentityAccess</p>
+            <p class="mt-1 text-xs text-slate-500">Personal con acceso al sistema</p>
           </div>
         }
       </section>
@@ -126,7 +126,7 @@ import { ROLE_LABELS, UserSummary } from '../../../identity-access/models/user.m
           <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div>
               <h3 class="text-sm font-bold text-slate-900">Empleados Recientes</h3>
-              <p class="text-xs text-slate-500">Últimos expedientes en módulo Employee</p>
+              <p class="text-xs text-slate-500">Últimos expedientes registrados</p>
             </div>
             <a
               routerLink="/employees"
@@ -145,12 +145,14 @@ import { ROLE_LABELS, UserSummary } from '../../../identity-access/models/user.m
                 <p class="mt-1 text-xs text-slate-500">
                   Registra el primer empleado para habilitar también la creación de usuarios.
                 </p>
-                <a
-                  routerLink="/employees/new"
-                  class="mt-4 inline-flex items-center rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-                >
-                  + Registrar empleado
-                </a>
+                @if (authService.isAdmin()) {
+                  <a
+                    routerLink="/employees/new"
+                    class="mt-4 inline-flex items-center rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                  >
+                    + Registrar empleado
+                  </a>
+                }
               </div>
             } @else {
               @for (emp of recentEmployees(); track emp.employeeId) {
@@ -180,8 +182,8 @@ import { ROLE_LABELS, UserSummary } from '../../../identity-access/models/user.m
           <section class="rounded-xl border border-slate-200 bg-white shadow-2xs flex flex-col">
             <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <div>
-                <h3 class="text-sm font-bold text-slate-900">Cuentas de Acceso (IdentityAccess)</h3>
-                <p class="text-xs text-slate-500">Usuarios con roles RBAC asignados</p>
+                <h3 class="text-sm font-bold text-slate-900">Cuentas de Acceso</h3>
+                <p class="text-xs text-slate-500">Usuarios con permisos asignados</p>
               </div>
               <a
                 routerLink="/users"

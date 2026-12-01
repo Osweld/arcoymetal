@@ -63,7 +63,7 @@ class HmacJwtTokenServiceTest {
         assertThat(accessClaims.email()).isEqualTo("admin@arcoymetal.com.sv");
         assertThat(accessClaims.roles()).containsExactlyInAnyOrder("ADMINISTRATOR", "MANAGER");
         assertThat(accessClaims.tokenVersion()).isZero();
-        assertThat(accessClaims.mustChangePassword()).isFalse();
+        assertThat(accessClaims.mustChangePassword()).isTrue();
 
         String refreshToken = tokenService.generateRefreshToken(user);
         TokenService.RefreshTokenClaims refreshClaims = tokenService.parseAndValidateRefreshToken(refreshToken);

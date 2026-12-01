@@ -1,15 +1,19 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, forkJoin, of } from 'rxjs';
 import { UserService } from '../../services/user.service';
 import { EmployeeService } from '../../../employee/services/employee.service';
 import { CreateUserRequest, ROLE_LABELS, Role } from '../../models/user.model';
-import { EmployeeDetails } from '../../../employee/models/employee.model';
+import {
+  EMPLOYEE_EMPLOYMENT_FILTER_LABELS,
+  EmployeeDetails,
+} from '../../../employee/models/employee.model';
 import { extractApiErrorMessage } from '../../../../shared/models/api-error.model';
 
 @Component({
   selector: 'app-user-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink],
   template: `
     <div class="mx-auto max-w-2xl space-y-6">
       <!-- Header -->
@@ -24,7 +28,7 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
           Crear Cuenta de Usuario
         </h2>
         <p class="text-sm text-slate-500">
-          Vincula un empleado existente de <code class="font-mono text-xs">Employee</code> con sus credenciales de acceso y roles en <code class="font-mono text-xs">IdentityAccess</code>.
+          Vincula un empleado registrado con sus credenciales de acceso y permisos del sistema.
         </p>
       </div>
 
@@ -54,9 +58,28 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
 
           <!-- Selección de Empleado -->
           <div>
-            <label for="user-employeeId" class="block text-sm font-semibold text-slate-800 mb-1.5">
+            <label for="user-employeeSearch" class="block text-sm font-semibold text-slate-800 mb-1.5">
               Empleado a vincular <span class="text-rose-600">*</span>
             </label>
+            <div class="mb-2 flex gap-2">
+              <input
+                id="user-employeeSearch"
+                type="search"
+                [ngModel]="employeeSearch()"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="employeeSearch.set($event)"
+                (keydown.enter)="$event.preventDefault(); searchEmployees()"
+                placeholder="Buscar empleado por nombre, correo o DUI..."
+                class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+              />
+              <button
+                type="button"
+                (click)="searchEmployees()"
+                class="rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap"
+              >
+                Buscar
+              </button>
+            </div>
             <select
               id="user-employeeId"
               name="employeeId"
@@ -66,15 +89,15 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
               [attr.aria-describedby]="showError('employeeId') ? 'err-employeeId' : 'help-employeeId'"
               class="block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
             >
-              <option value="">Selecciona un empleado registrado...</option>
-              @for (emp of employees(); track emp.employeeId) {
+              <option value="">Selecciona un empleado sin cuenta...</option>
+              @for (emp of availableEmployees(); track emp.employeeId) {
                 <option [value]="emp.employeeId">
-                  {{ emp.firstName }} {{ emp.lastName }} &mdash; DUI: {{ emp.dui }} ({{ emp.email }})
+                  {{ emp.firstName }} {{ emp.lastName }} &mdash; DUI: {{ emp.dui }} ({{ employeeStatusLabels[emp.employmentStatus] }})
                 </option>
               }
             </select>
             <span id="help-employeeId" class="mt-1 block text-[11px] text-slate-500">
-              El backend verifica la existencia mediante el contrato público <code class="font-mono">EmployeeExistenceVerifier</code>.
+              Se muestran únicamente empleados sin cuenta de acceso asociada. Usa el buscador si hay más de 50 resultados.
             </span>
             @if (showError('employeeId')) {
               <p id="err-employeeId" role="alert" class="mt-1 text-xs font-medium text-rose-600">
@@ -136,17 +159,17 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
               formControlName="password"
               autocomplete="new-password"
               minlength="8"
-              maxlength="20"
+              maxlength="64"
               required
               [attr.aria-describedby]="showError('password') ? 'err-user-password' : 'help-user-password'"
               class="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-base sm:text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
             />
             <span id="help-user-password" class="mt-1 block text-[11px] text-slate-500">
-              Entre 8 y 20 caracteres. Se almacenará cifrada con <code class="font-mono">BCryptPasswordHasher</code>.
+              Entre 8 y 64 caracteres, incluyendo al menos una letra y un número. El usuario deberá cambiarla en su primer inicio de sesión.
             </span>
             @if (showError('password')) {
               <p id="err-user-password" role="alert" class="mt-1 text-xs font-medium text-rose-600">
-                La contraseña debe tener entre 8 y 20 caracteres.
+                La contraseña debe tener entre 8 y 64 caracteres, con al menos una letra y un número.
               </p>
             }
           </div>
@@ -154,7 +177,7 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
           <!-- Roles (Checkboxes multi-select) -->
           <div>
             <span class="block text-sm font-semibold text-slate-800 mb-2">
-              Roles asignados (RBAC) <span class="text-rose-600">*</span>
+              Roles y permisos asignados <span class="text-rose-600">*</span>
             </span>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               @for (roleOption of availableRoles; track roleOption.value) {
@@ -181,7 +204,7 @@ import { extractApiErrorMessage } from '../../../../shared/models/api-error.mode
             </div>
             @if (submitAttempted() && selectedRoles().length === 0) {
               <p role="alert" class="mt-1.5 text-xs font-medium text-rose-600">
-                El usuario debe tener al menos un rol asignado (regla de dominio: UserMustHaveAtLeastOneRole).
+                Debes asignar al menos un rol a la cuenta de usuario.
               </p>
             }
           </div>
@@ -214,11 +237,26 @@ export class UserFormComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly employees = signal<EmployeeDetails[]>([]);
+  readonly preselectedEmployee = signal<EmployeeDetails | null>(null);
+  readonly linkedEmployeeIds = signal<Set<string>>(new Set());
+  readonly employeeSearch = signal('');
   readonly selectedRoles = signal<Role[]>(['MANAGER']);
   readonly showPassword = signal(false);
   readonly isSubmitting = signal(false);
   readonly submitAttempted = signal(false);
   readonly serverError = signal<string | null>(null);
+
+  readonly employeeStatusLabels = EMPLOYEE_EMPLOYMENT_FILTER_LABELS;
+
+  readonly availableEmployees = computed<EmployeeDetails[]>(() => {
+    const linked = this.linkedEmployeeIds();
+    const list = this.employees().filter((e) => !linked.has(e.employeeId));
+    const pre = this.preselectedEmployee();
+    if (pre && !linked.has(pre.employeeId) && !list.some((e) => e.employeeId === pre.employeeId)) {
+      return [pre, ...list];
+    }
+    return list;
+  });
 
   readonly availableRoles: { value: Role; label: string; description: string }[] = [
     {
@@ -236,15 +274,33 @@ export class UserFormComponent implements OnInit {
   readonly userForm = this.fb.nonNullable.group({
     employeeId: ['', [Validators.required]],
     email: ['', [Validators.required, Validators.email, Validators.minLength(5), Validators.maxLength(254)]],
-    password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(20)]],
+    password: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(8),
+        Validators.maxLength(64),
+        Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d).+$/),
+      ],
+    ],
   });
 
   ngOnInit(): void {
     const preselectedEmployeeId = this.route.snapshot.queryParamMap.get('employeeId') ?? '';
 
-    this.employeeService.getEmployeesPage(0, 100).subscribe({
-      next: (page) => {
+    forkJoin({
+      page: this.employeeService.getEmployeesPage(0, 50),
+      linkedIds: this.userService.getLinkedEmployeeIds().pipe(catchError(() => of([] as string[]))),
+      preselected: preselectedEmployeeId
+        ? this.employeeService.getEmployeeById(preselectedEmployeeId).pipe(catchError(() => of(null)))
+        : of(null),
+    }).subscribe({
+      next: ({ page, linkedIds, preselected }) => {
+        this.linkedEmployeeIds.set(new Set(linkedIds));
         this.employees.set(page.content);
+        if (preselected) {
+          this.preselectedEmployee.set(preselected);
+        }
         if (preselectedEmployeeId) {
           this.userForm.controls.employeeId.setValue(preselectedEmployeeId);
           this.onEmployeeSelected(preselectedEmployeeId);
@@ -254,15 +310,30 @@ export class UserFormComponent implements OnInit {
         this.serverError.set(
           extractApiErrorMessage(
             err,
-            'No se pudo cargar la lista de empleados desde GET /api/v1/employees.'
+            'No se pudo cargar la lista de empleados.'
           )
         );
       },
     });
   }
 
+  searchEmployees(): void {
+    this.employeeService
+      .getEmployeesPage(0, 50, { search: this.employeeSearch() })
+      .subscribe({
+        next: (page) => {
+          this.employees.set(page.content);
+        },
+        error: (err) => {
+          this.serverError.set(
+            extractApiErrorMessage(err, 'No se pudo buscar empleados.')
+          );
+        },
+      });
+  }
+
   onEmployeeSelected(employeeId: string): void {
-    const emp = this.employees().find((e) => e.employeeId === employeeId);
+    const emp = this.availableEmployees().find((e) => e.employeeId === employeeId);
     if (emp && !this.userForm.controls.email.dirty) {
       this.userForm.controls.email.setValue(emp.email);
     }

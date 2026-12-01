@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   CreateEmploymentPeriodRequest,
@@ -41,9 +41,15 @@ export class EmploymentPeriodService {
     );
   }
 
-  removeChange(employmentPeriodId: string, employmentChangeId: string): Observable<void> {
+  removeChange(
+    employmentPeriodId: string,
+    employmentChangeId: string,
+    reason: string
+  ): Observable<void> {
+    const params = new HttpParams().set('reason', reason.trim());
     return this.http.delete<void>(
-      `${this.apiUrl}/${employmentPeriodId}/changes/${employmentChangeId}`
+      `${this.apiUrl}/${employmentPeriodId}/changes/${employmentChangeId}`,
+      { params }
     );
   }
 

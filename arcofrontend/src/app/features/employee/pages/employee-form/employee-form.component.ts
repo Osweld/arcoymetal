@@ -607,7 +607,7 @@ export class EmployeeFormComponent implements OnInit {
         this.serverError.set(
           extractApiErrorMessage(
             err,
-            'No se pudo cargar el catálogo geográfico desde GET /api/v1/locations/hierarchy.'
+            'No se pudo cargar el catálogo geográfico.'
           )
         );
       },
@@ -672,7 +672,7 @@ export class EmployeeFormComponent implements OnInit {
         this.serverError.set(
           extractApiErrorMessage(
             err,
-            'No se pudo guardar el empleado. Revisa que el DUI/correo no estén duplicados y que los datos cumplan las reglas del dominio.'
+            'No se pudo guardar el empleado. Revisa que el DUI o correo no estén duplicados y que los datos ingresados sean correctos.'
           )
         );
       },

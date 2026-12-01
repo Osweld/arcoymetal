@@ -65,7 +65,7 @@ public class User {
 
     public static User create(UserId userId, EmployeeId employeeId, PasswordHash passwordHash, Email email,
             Set<Role> roles) {
-        return new User(userId, employeeId, passwordHash, email, roles, UserStatus.ACTIVE, false, 0L, 0);
+        return new User(userId, employeeId, passwordHash, email, roles, UserStatus.ACTIVE, true, 0L, 0);
     }
 
     public static User reconstitute(UserId userId, EmployeeId employeeId, PasswordHash passwordHash, Email email,
@@ -168,6 +168,36 @@ public class User {
     }
 
     public void revokeSessions() {
+        this.tokenVersion++;
+    }
+
+    public void disableAccount() {
+        if (this.userStatus != UserStatus.DISABLED) {
+            this.userStatus = UserStatus.DISABLED;
+            this.tokenVersion++;
+        }
+    }
+
+    public void changePassword(PasswordHash newPasswordHash) {
+        this.passwordHash = Objects.requireNonNull(newPasswordHash, "PasswordHash cannot be null");
+        this.mustChangePassword = false;
+        this.failedLoginAttempts = 0;
+        this.tokenVersion++;
+    }
+
+    public void resetPassword(PasswordHash temporaryPasswordHash) {
+        this.passwordHash = Objects.requireNonNull(temporaryPasswordHash, "PasswordHash cannot be null");
+        this.mustChangePassword = true;
+        this.failedLoginAttempts = 0;
+        this.tokenVersion++;
+    }
+
+    public void recoverAsAdministrator(PasswordHash temporaryPasswordHash) {
+        this.passwordHash = Objects.requireNonNull(temporaryPasswordHash, "PasswordHash cannot be null");
+        this.roles.add(Role.ADMINISTRATOR);
+        this.userStatus = UserStatus.ACTIVE;
+        this.mustChangePassword = true;
+        this.failedLoginAttempts = 0;
         this.tokenVersion++;
     }
 

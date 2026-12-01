@@ -99,4 +99,18 @@ describe('AuthService', () => {
     expect(service.accessToken()).toBeNull();
     expect(navigateSpy).toHaveBeenCalledWith(['/login']);
   });
+
+  it('changes password via POST /api/v1/auth/change-password and clears mustChangePassword', () => {
+    service
+      .changePassword({ currentPassword: 'Temp1234!', newPassword: 'NewPassword9!' })
+      .subscribe();
+
+    const req = httpMock.expectOne('/api/v1/auth/change-password');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.withCredentials).toBe(true);
+    req.flush(sampleSession);
+
+    expect(service.accessToken()).toBe('jwt-access-123');
+    expect(service.mustChangePassword()).toBe(false);
+  });
 });

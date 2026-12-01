@@ -92,11 +92,13 @@ describe('EmploymentPeriodService', () => {
     expect(receivedId).toBe('ep-1');
   });
 
-  it('removes latest employment change via DELETE /api/v1/employment-periods/:id/changes/:changeId', () => {
+  it('removes latest employment change via DELETE /api/v1/employment-periods/:id/changes/:changeId?reason=...', () => {
     let completed = false;
-    service.removeChange('ep-1', 'chg-2').subscribe(() => (completed = true));
+    service.removeChange('ep-1', 'chg-2', 'Error de digitación').subscribe(() => (completed = true));
 
-    const req = httpMock.expectOne('/api/v1/employment-periods/ep-1/changes/chg-2');
+    const req = httpMock.expectOne(
+      '/api/v1/employment-periods/ep-1/changes/chg-2?reason=Error%20de%20digitaci%C3%B3n'
+    );
     expect(req.request.method).toBe('DELETE');
     req.flush(null, { status: 204, statusText: 'No Content' });
 

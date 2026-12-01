@@ -1,0 +1,75 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-employment-change-audit
+      author: arcoymetal
+      changes:
+        - createTable:
+            tableName: employment_change_removal_audit
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: employment_period_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: employment_change_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: employee_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: job_title
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: contract_type
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: base_salary
+                  type: DECIMAL(12,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: effective_from
+                  type: DATE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: was_initial_change
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+              - column:
+                  name: removal_reason
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: removed_by
+                  type: UUID
+                  constraints:
+                    nullable: true
+              - column:
+                  name: removed_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: employment_change_removal_audit
+            indexName: idx_employment_change_removal_audit_period
+            columns:
+              - column:
+                  name: employment_period_id

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { UserDetailComponent } from './user-detail.component';
 import { UserService } from '../../services/user.service';
 import { EmployeeService } from '../../../employee/services/employee.service';
+import { AuthService } from '../../../../core/auth/services/auth.service';
 import { UserSummary } from '../../models/user.model';
 
 describe('UserDetailComponent', () => {
@@ -19,6 +20,13 @@ describe('UserDetailComponent', () => {
 
   it('loads user and updates email, roles, and status via PUT /api/v1/users/:id', () => {
     const updateUser = vi.fn().mockReturnValue(of({ userId: 'usr-1' }));
+    const resetUserPassword = vi.fn().mockReturnValue(
+      of({
+        userId: 'usr-1',
+        temporaryPassword: 'Temp#99XyZa!',
+        mustChangePassword: true,
+      })
+    );
 
     TestBed.configureTestingModule({
       imports: [UserDetailComponent],
@@ -26,10 +34,17 @@ describe('UserDetailComponent', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'usr-1' } } } },
         {
+          provide: AuthService,
+          useValue: {
+            currentUser: () => ({ id: 'other-admin-id' }),
+          },
+        },
+        {
           provide: UserService,
           useValue: {
             getUserById: () => of(sampleUser),
             updateUser,
+            resetUserPassword,
           },
         },
         {
@@ -41,6 +56,7 @@ describe('UserDetailComponent', () => {
                 firstName: 'Carlos',
                 lastName: 'Mendoza',
                 dui: '012345678',
+                employmentStatus: 'TERMINATED',
               }),
           },
         },
@@ -66,6 +82,11 @@ describe('UserDetailComponent', () => {
       roles: ['ADMINISTRATOR', 'MANAGER'],
       status: 'ACTIVE',
     });
+
+    // Administrative password reset shows temporary password
+    component.onResetPassword();
+    expect(resetUserPassword).toHaveBeenCalledWith('usr-1');
+    expect(component.temporaryPassword()).toBe('Temp#99XyZa!');
   });
 
   it('shows conflict error when backend rejects modifying the last active administrator', () => {
@@ -87,6 +108,12 @@ describe('UserDetailComponent', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'usr-1' } } } },
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: () => ({ id: 'other-admin-id' }),
+          },
+        },
         {
           provide: UserService,
           useValue: {
@@ -113,5 +140,61 @@ describe('UserDetailComponent', () => {
     expect(component.serverError()).toBe(
       'Cannot disable, lock, or remove the ADMINISTRATOR role from the last active administrator.'
     );
+  });
+
+  it('syncs AuthService.fetchMe() on self-edit and blocks removing own ADMINISTRATOR role', () => {
+    const updateUser = vi.fn().mockReturnValue(of({ userId: 'usr-1' }));
+    const fetchMe = vi.fn().mockReturnValue(of(sampleUser));
+
+    TestBed.configureTestingModule({
+      imports: [UserDetailComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'usr-1' } } } },
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: () => ({ id: 'usr-1' }),
+            fetchMe,
+          },
+        },
+        {
+          provide: UserService,
+          useValue: {
+            getUserById: () => of(sampleUser),
+            updateUser,
+          },
+        },
+        {
+          provide: EmployeeService,
+          useValue: {
+            getEmployeeById: () =>
+              of({
+                employeeId: 'emp-1',
+                firstName: 'Carlos',
+                lastName: 'Mendoza',
+                dui: '012345678',
+                employmentStatus: 'ACTIVE',
+              }),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(UserDetailComponent);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    expect(component.isOwnAccount()).toBe(true);
+
+    // Attempting to uncheck own ADMINISTRATOR role is ignored
+    component.toggleRole('ADMINISTRATOR');
+    expect(component.selectedRoles()).toContain('ADMINISTRATOR');
+
+    component.editForm.patchValue({ email: 'updated.admin@arcoymetal.com.sv' });
+    component.onSubmit();
+
+    expect(updateUser).toHaveBeenCalled();
+    expect(fetchMe).toHaveBeenCalledTimes(1);
   });
 });

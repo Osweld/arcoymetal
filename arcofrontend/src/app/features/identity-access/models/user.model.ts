@@ -32,6 +32,12 @@ export interface UpdateUserResponse {
   userId: string;
 }
 
+export interface ResetUserPasswordResponse {
+  userId: string;
+  temporaryPassword: string;
+  mustChangePassword: boolean;
+}
+
 export interface UserListFilters {
   search?: string;
   status?: UserStatus | '';

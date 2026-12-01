@@ -5,6 +5,7 @@ import {
   CreateUserRequest,
   CreateUserResponse,
   PageResult,
+  ResetUserPasswordResponse,
   UpdateUserRequest,
   UpdateUserResponse,
   UserListFilters,
@@ -53,5 +54,9 @@ export class UserService {
 
   updateUser(id: string, payload: UpdateUserRequest): Observable<UpdateUserResponse> {
     return this.http.put<UpdateUserResponse>(`${this.apiUrl}/${id}`, payload);
+  }
+
+  resetUserPassword(id: string): Observable<ResetUserPasswordResponse> {
+    return this.http.post<ResetUserPasswordResponse>(`${this.apiUrl}/${id}/reset-password`, {});
   }
 }

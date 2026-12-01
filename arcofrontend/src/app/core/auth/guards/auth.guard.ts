@@ -14,6 +14,30 @@ export const authGuard: CanActivateFn = () => {
   return router.createUrlTree(['/login']);
 };
 
+export const guestGuard: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  if (!authService.isAuthenticated()) {
+    return true;
+  }
+
+  return router.createUrlTree([
+    authService.mustChangePassword() ? '/change-password' : '/dashboard',
+  ]);
+};
+
+export const passwordChangeRequiredGuard: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  if (authService.isAuthenticated() && authService.mustChangePassword()) {
+    return router.createUrlTree(['/change-password']);
+  }
+
+  return true;
+};
+
 export const roleGuard = (allowedRoles: Role[]): CanActivateFn => {
   return () => {
     const authService = inject(AuthService);

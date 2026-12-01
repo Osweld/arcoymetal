@@ -169,5 +169,42 @@ class UserTest {
         // Revoking sessions increments tokenVersion
         user.revokeSessions();
         assertThat(user.getTokenVersion()).isEqualTo(2L);
+
+        // Disabling account transitions to DISABLED and increments tokenVersion (idempotent)
+        user.disableAccount();
+        assertThat(user.getUserStatus()).isEqualTo(UserStatus.DISABLED);
+        assertThat(user.getTokenVersion()).isEqualTo(3L);
+        user.disableAccount();
+        assertThat(user.getTokenVersion()).isEqualTo(3L);
+    }
+
+    @Test
+    void shouldHandleChangePasswordResetPasswordAndRecoverAsAdministrator() {
+        User user = User.create(
+                UserId.generate(),
+                EmployeeId.generate(),
+                VALID_HASH,
+                VALID_EMAIL,
+                Set.of(Role.MANAGER)
+        );
+        PasswordHash tempHash = new PasswordHash("b".repeat(60));
+        PasswordHash finalHash = new PasswordHash("c".repeat(60));
+
+        user.resetPassword(tempHash);
+        assertThat(user.getPasswordHash()).isEqualTo(tempHash);
+        assertThat(user.isMustChangePassword()).isTrue();
+        assertThat(user.getTokenVersion()).isEqualTo(1L);
+
+        user.changePassword(finalHash);
+        assertThat(user.getPasswordHash()).isEqualTo(finalHash);
+        assertThat(user.isMustChangePassword()).isFalse();
+        assertThat(user.getTokenVersion()).isEqualTo(2L);
+
+        user.disableAccount();
+        user.recoverAsAdministrator(tempHash);
+        assertThat(user.getUserStatus()).isEqualTo(UserStatus.ACTIVE);
+        assertThat(user.getRoles()).contains(Role.ADMINISTRATOR, Role.MANAGER);
+        assertThat(user.isMustChangePassword()).isTrue();
+        assertThat(user.getTokenVersion()).isEqualTo(4L);
     }
 }

@@ -34,6 +34,7 @@ import tools.jackson.databind.ObjectMapper;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final PasswordChangeEnforcementFilter passwordChangeEnforcementFilter;
     private final SecurityProperties securityProperties;
     private final ObjectMapper objectMapper;
 
@@ -74,12 +75,16 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").hasAnyRole("ADMINISTRATOR", "MANAGER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/change-password").hasAnyRole("ADMINISTRATOR", "MANAGER")
                         .requestMatchers("/api/v1/users/**").hasRole("ADMINISTRATOR")
-                        .requestMatchers("/api/v1/employees/**", "/api/v1/employment-periods/**", "/api/v1/locations/**")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/employees/**", "/api/v1/employment-periods/**", "/api/v1/locations/**")
                             .hasAnyRole("ADMINISTRATOR", "MANAGER")
+                        .requestMatchers("/api/v1/employees/**", "/api/v1/employment-periods/**")
+                            .hasRole("ADMINISTRATOR")
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(passwordChangeEnforcementFilter, JwtAuthenticationFilter.class);
 
         return http.build();
     }

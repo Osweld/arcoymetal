@@ -158,9 +158,13 @@ export class LoginComponent {
     this.isSubmitting.set(true);
     const { email, password } = this.loginForm.getRawValue();
     this.authService.login({ email: email.trim(), password }).subscribe({
-      next: () => {
+      next: (session) => {
         this.isSubmitting.set(false);
-        this.router.navigate(['/dashboard']);
+        if (session.user.mustChangePassword) {
+          this.router.navigate(['/change-password']);
+        } else {
+          this.router.navigate(['/dashboard']);
+        }
       },
       error: (err) => {
         this.isSubmitting.set(false);

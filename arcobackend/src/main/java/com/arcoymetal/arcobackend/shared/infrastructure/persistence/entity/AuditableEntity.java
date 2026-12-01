@@ -27,6 +27,7 @@ public abstract class AuditableEntity {
     private Instant updatedAt;
 
     @CreatedBy
+    @Column(name = "created_by", updatable = false)
     private UUID createdBy;
 
     @LastModifiedBy
