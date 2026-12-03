@@ -7,6 +7,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.arcoymetal.arcobackend.employee.internal.domain.employment.EmploymentStatus;
 import com.arcoymetal.arcobackend.employee.internal.infrastructure.persistence.entity.EmploymentPeriodEntity;
@@ -35,5 +37,14 @@ public interface SpringDataEmploymentPeriodRepository extends JpaRepository<Empl
             EmploymentStatus status,
             LocalDate referenceDate
     );
+
+    @Query("""
+            SELECT CASE WHEN COUNT(ep) > 0 THEN true ELSE false END
+            FROM EmploymentPeriodEntity ep
+            WHERE ep.employeeId = :employeeId
+              AND ep.startDate <= :date
+              AND (ep.endDate IS NULL OR ep.endDate >= :date)
+            """)
+    boolean existsCoveringPeriodAt(@Param("employeeId") UUID employeeId, @Param("date") LocalDate date);
 
 }

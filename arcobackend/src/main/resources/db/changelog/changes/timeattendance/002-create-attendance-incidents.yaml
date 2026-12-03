@@ -1,0 +1,139 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-attendance-incidents
+      author: arcoymetal
+      changes:
+        - createTable:
+            tableName: attendance_incidents
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: employee_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: incident_date
+                  type: date
+                  constraints:
+                    nullable: false
+              - column:
+                  name: incident_type
+                  type: varchar(40)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: unit
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: decimal(6,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: start_time
+                  type: time
+              - column:
+                  name: end_time
+                  type: time
+              - column:
+                  name: ordinary_daytime_hours
+                  type: decimal(5,2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ordinary_nighttime_hours
+                  type: decimal(5,2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+              - column:
+                  name: daytime_overtime_hours
+                  type: decimal(5,2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+              - column:
+                  name: nighttime_overtime_hours
+                  type: decimal(5,2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+              - column:
+                  name: is_holiday
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: is_weekly_rest_day
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reference_document
+                  type: varchar(100)
+              - column:
+                  name: notes
+                  type: varchar(500)
+              - column:
+                  name: recorded_by_user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reviewed_by_user_id
+                  type: uuid
+              - column:
+                  name: reviewed_at
+                  type: timestamp with time zone
+              - column:
+                  name: rejection_reason
+                  type: varchar(500)
+              - column:
+                  name: cancellation_reason
+                  type: varchar(500)
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+              - column:
+                  name: created_by
+                  type: uuid
+              - column:
+                  name: updated_by
+                  type: uuid
+        - createIndex:
+            tableName: attendance_incidents
+            indexName: idx_attendance_incidents_emp_date
+            columns:
+              - column:
+                  name: employee_id
+              - column:
+                  name: incident_date
+        - createIndex:
+            tableName: attendance_incidents
+            indexName: idx_attendance_incidents_status_date
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: incident_date

@@ -78,6 +78,42 @@ export const routes: Routes = [
         title: 'Expediente de Empleado — Arco & Metal Mecánica',
       },
       {
+        path: 'attendance',
+        canActivate: [passwordChangeRequiredGuard],
+        loadComponent: () =>
+          import(
+            './features/time-attendance/pages/attendance-list/attendance-list.component'
+          ).then((m) => m.AttendanceListComponent),
+        title: 'Asistencia y Novedades — Arco & Metal Mecánica',
+      },
+      {
+        path: 'attendance/new',
+        canActivate: [passwordChangeRequiredGuard],
+        loadComponent: () =>
+          import(
+            './features/time-attendance/pages/attendance-form/attendance-form.component'
+          ).then((m) => m.AttendanceFormComponent),
+        title: 'Registrar Novedad — Arco & Metal Mecánica',
+      },
+      {
+        path: 'attendance/:id/edit',
+        canActivate: [passwordChangeRequiredGuard],
+        loadComponent: () =>
+          import(
+            './features/time-attendance/pages/attendance-form/attendance-form.component'
+          ).then((m) => m.AttendanceFormComponent),
+        title: 'Editar Novedad — Arco & Metal Mecánica',
+      },
+      {
+        path: 'attendance/holidays',
+        canActivate: [passwordChangeRequiredGuard],
+        loadComponent: () =>
+          import(
+            './features/time-attendance/pages/holiday-calendar/holiday-calendar.component'
+          ).then((m) => m.HolidayCalendarComponent),
+        title: 'Calendario de Asuetos — Arco & Metal Mecánica',
+      },
+      {
         path: 'users',
         canActivate: [passwordChangeRequiredGuard, roleGuard(['ADMINISTRATOR'])],
         loadComponent: () =>

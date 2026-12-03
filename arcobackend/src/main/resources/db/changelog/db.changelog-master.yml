@@ -43,3 +43,10 @@ databaseChangeLog:
   - include:
       file: changes/identityaccess/005-add-user-security-columns.yaml
       relativeToChangelogFile: true
+
+  - include:
+      file: changes/timeattendance/001-create-holidays.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/timeattendance/002-create-attendance-incidents.yaml
+      relativeToChangelogFile: true
