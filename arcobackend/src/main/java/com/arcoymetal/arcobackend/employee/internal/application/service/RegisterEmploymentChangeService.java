@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.arcoymetal.arcobackend.employee.internal.application.command.RegisterEmploymentChangeCommand;
 import com.arcoymetal.arcobackend.employee.internal.application.port.in.RegisterEmploymentChangeUseCase;
+import com.arcoymetal.arcobackend.employee.internal.application.port.out.EmploymentChangePayrollLockChecker;
 import com.arcoymetal.arcobackend.employee.internal.application.port.out.EmploymentPeriodRepository;
 import com.arcoymetal.arcobackend.employee.internal.domain.employment.BaseSalary;
 import com.arcoymetal.arcobackend.employee.internal.domain.employment.EffectiveFrom;
@@ -14,6 +15,7 @@ import com.arcoymetal.arcobackend.employee.internal.domain.employment.Employment
 import com.arcoymetal.arcobackend.employee.internal.domain.employment.EmploymentChangeId;
 import com.arcoymetal.arcobackend.employee.internal.domain.employment.EmploymentPeriod;
 import com.arcoymetal.arcobackend.employee.internal.domain.employment.JobTitle;
+import com.arcoymetal.arcobackend.employee.internal.domain.exception.EmploymentChangeLockedByPayrollException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 public class RegisterEmploymentChangeService implements RegisterEmploymentChangeUseCase {
 
     private final EmploymentPeriodRepository employmentPeriodRepository;
+    private final EmploymentChangePayrollLockChecker payrollLockChecker;
 
     @Override
     @Transactional
@@ -29,6 +32,12 @@ public class RegisterEmploymentChangeService implements RegisterEmploymentChange
         Objects.requireNonNull(command, "RegisterEmploymentChangeCommand cannot be null");
 
         EmploymentPeriod existingPeriod = employmentPeriodRepository.findById(command.employmentPeriodId());
+        if (payrollLockChecker.isLockedByClosedPayroll(
+                existingPeriod.getEmployeeId().value(),
+                existingPeriod.getEmploymentId().value(),
+                command.effectiveFrom())) {
+            throw new EmploymentChangeLockedByPayrollException();
+        }
         EmploymentChangeId changeId = EmploymentChangeId.generate();
 
         EmploymentChange newChange = EmploymentChange.create(

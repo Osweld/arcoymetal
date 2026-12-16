@@ -47,4 +47,16 @@ public interface SpringDataEmploymentPeriodRepository extends JpaRepository<Empl
             """)
     boolean existsCoveringPeriodAt(@Param("employeeId") UUID employeeId, @Param("date") LocalDate date);
 
+    @Query("""
+            SELECT ep
+            FROM EmploymentPeriodEntity ep
+            WHERE ep.startDate <= :periodEnd
+              AND (ep.endDate IS NULL OR ep.endDate >= :periodStart)
+            ORDER BY ep.employeeId ASC, ep.startDate ASC
+            """)
+    List<EmploymentPeriodEntity> findAllCoveringRange(
+            @Param("periodStart") LocalDate periodStart,
+            @Param("periodEnd") LocalDate periodEnd
+    );
+
 }

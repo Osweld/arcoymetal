@@ -10,4 +10,9 @@ public interface ActiveEmployeeCompensationProvider {
     List<EmployeeCompensationSnapshot> findActiveCompensationsAt(LocalDate referenceDate);
 
     Optional<EmployeeCompensationSnapshot> findCompensationAt(UUID employeeId, LocalDate referenceDate);
+
+    List<EmployeePeriodCompensationSnapshot> findCompensationsCoveringRange(
+            LocalDate periodStart,
+            LocalDate periodEnd
+    );
 }

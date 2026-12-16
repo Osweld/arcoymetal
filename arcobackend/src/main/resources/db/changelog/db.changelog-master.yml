@@ -50,3 +50,16 @@ databaseChangeLog:
   - include:
       file: changes/timeattendance/002-create-attendance-incidents.yaml
       relativeToChangelogFile: true
+
+  - include:
+      file: changes/payroll/001-create-payroll-runs.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/payroll/002-create-payroll-items.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/payroll/003-create-payroll-line-items.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/payroll/004-create-salary-advances.yaml
+      relativeToChangelogFile: true

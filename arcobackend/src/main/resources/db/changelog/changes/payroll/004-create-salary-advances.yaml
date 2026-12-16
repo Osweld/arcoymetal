@@ -1,0 +1,87 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-salary-advances
+      author: arcoymetal
+      changes:
+        - createTable:
+            tableName: salary_advances
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: employee_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: advance_date
+                  type: date
+                  constraints:
+                    nullable: false
+              - column:
+                  name: amount
+                  type: decimal(12,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: notes
+                  type: varchar(300)
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: applied_payroll_run_id
+                  type: uuid
+              - column:
+                  name: applied_amount
+                  type: decimal(12,2)
+              - column:
+                  name: applied_at
+                  type: timestamp with time zone
+              - column:
+                  name: cancelled_at
+                  type: timestamp with time zone
+              - column:
+                  name: cancelled_by
+                  type: uuid
+              - column:
+                  name: cancellation_reason
+                  type: varchar(300)
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+              - column:
+                  name: created_by
+                  type: uuid
+              - column:
+                  name: updated_by
+                  type: uuid
+        - createIndex:
+            tableName: salary_advances
+            indexName: idx_salary_advances_emp_status_date
+            columns:
+              - column:
+                  name: employee_id
+              - column:
+                  name: status
+              - column:
+                  name: advance_date
+        - createIndex:
+            tableName: salary_advances
+            indexName: idx_salary_advances_status_date
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: advance_date

@@ -1,0 +1,32 @@
+package com.arcoymetal.arcobackend.payroll.internal.infrastructure.web.controller;
+
+import java.util.UUID;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.arcoymetal.arcobackend.payroll.internal.application.command.RecalculatePayrollRunCommand;
+import com.arcoymetal.arcobackend.payroll.internal.application.dto.PayrollRunDetails;
+import com.arcoymetal.arcobackend.payroll.internal.application.port.in.RecalculatePayrollRunUseCase;
+import com.arcoymetal.arcobackend.payroll.internal.infrastructure.web.mapper.PayrollWebMapper;
+import com.arcoymetal.arcobackend.payroll.internal.infrastructure.web.response.PayrollRunDetailResponse;
+
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/v1/payrolls")
+@RequiredArgsConstructor
+public class RecalculatePayrollRunController {
+
+    private final RecalculatePayrollRunUseCase recalculatePayrollRunUseCase;
+    private final PayrollWebMapper webMapper;
+
+    @PostMapping("/{id}/recalculate")
+    public ResponseEntity<PayrollRunDetailResponse> recalculate(@PathVariable UUID id) {
+        PayrollRunDetails details = recalculatePayrollRunUseCase.recalculate(new RecalculatePayrollRunCommand(id));
+        return ResponseEntity.ok(webMapper.toDetailResponse(details));
+    }
+}

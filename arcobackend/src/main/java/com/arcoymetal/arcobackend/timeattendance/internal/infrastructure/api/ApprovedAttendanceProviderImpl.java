@@ -2,9 +2,12 @@ package com.arcoymetal.arcobackend.timeattendance.internal.infrastructure.api;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,6 +69,42 @@ public class ApprovedAttendanceProviderImpl implements ApprovedAttendanceProvide
         List<AttendanceIncident> incidents = incidentRepository.findApprovedByEmployeeAndDateRange(
                 employeeId, fromDate, toDate
         );
+        return buildSummary(employeeId, fromDate, toDate, incidents);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, EmployeeAttendancePeriodSummary> summarizeApprovedPeriodForAll(
+            LocalDate fromDate,
+            LocalDate toDate
+    ) {
+        validateDateRange(fromDate, toDate);
+
+        List<AttendanceIncident> allIncidents = incidentRepository.findApprovedByDateRange(fromDate, toDate);
+        if (allIncidents.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<UUID, List<AttendanceIncident>> grouped = allIncidents.stream()
+                .collect(Collectors.groupingBy(
+                        incident -> incident.getEmployeeId().value(),
+                        LinkedHashMap::new,
+                        Collectors.toList()
+                ));
+
+        Map<UUID, EmployeeAttendancePeriodSummary> summaries = new LinkedHashMap<>();
+        for (Map.Entry<UUID, List<AttendanceIncident>> entry : grouped.entrySet()) {
+            summaries.put(entry.getKey(), buildSummary(entry.getKey(), fromDate, toDate, entry.getValue()));
+        }
+        return Map.copyOf(summaries);
+    }
+
+    private static EmployeeAttendancePeriodSummary buildSummary(
+            UUID employeeId,
+            LocalDate fromDate,
+            LocalDate toDate,
+            List<AttendanceIncident> incidents
+    ) {
 
         BigDecimal regularDaytimeOt = WorkTimeBreakdown.ZERO;
         BigDecimal regularNighttimeOt = WorkTimeBreakdown.ZERO;

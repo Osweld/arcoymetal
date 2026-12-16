@@ -152,13 +152,39 @@ export const routes: Routes = [
       },
       {
         path: 'payroll',
-        canActivate: [passwordChangeRequiredGuard],
+        canActivate: [passwordChangeRequiredGuard, roleGuard(['ADMINISTRATOR'])],
         loadComponent: () =>
-          import('./shared/components/coming-soon/coming-soon.component').then(
-            (m) => m.ComingSoonComponent
+          import('./features/payroll/pages/payroll-list/payroll-list.component').then(
+            (m) => m.PayrollListComponent
           ),
-        data: { module: 'payroll' },
-        title: 'Planillas — Arco & Metal Mecánica',
+        title: 'Planillas y Boletas — Arco & Metal Mecánica',
+      },
+      {
+        path: 'payroll/new',
+        canActivate: [passwordChangeRequiredGuard, roleGuard(['ADMINISTRATOR'])],
+        loadComponent: () =>
+          import('./features/payroll/pages/payroll-form/payroll-form.component').then(
+            (m) => m.PayrollFormComponent
+          ),
+        title: 'Nueva Planilla — Arco & Metal Mecánica',
+      },
+      {
+        path: 'payroll/advances',
+        canActivate: [passwordChangeRequiredGuard, roleGuard(['ADMINISTRATOR'])],
+        loadComponent: () =>
+          import('./features/payroll/pages/salary-advances/salary-advances.component').then(
+            (m) => m.SalaryAdvancesComponent
+          ),
+        title: 'Adelantos Salariales — Arco & Metal Mecánica',
+      },
+      {
+        path: 'payroll/:id',
+        canActivate: [passwordChangeRequiredGuard, roleGuard(['ADMINISTRATOR'])],
+        loadComponent: () =>
+          import('./features/payroll/pages/payroll-detail/payroll-detail.component').then(
+            (m) => m.PayrollDetailComponent
+          ),
+        title: 'Detalle de Planilla — Arco & Metal Mecánica',
       },
     ],
   },

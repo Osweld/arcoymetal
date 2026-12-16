@@ -8,13 +8,13 @@ import { ROLE_LABELS } from '../../../features/identity-access/models/user.model
   imports: [RouterLink],
   template: `
     <header
-      class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 sm:px-6 lg:px-8 backdrop-blur"
+      class="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 sm:px-6 lg:px-8 backdrop-blur"
     >
-      <div class="flex items-center gap-3">
+      <div class="flex min-w-0 items-center gap-3">
         <button
           type="button"
           (click)="toggleMobileMenu.emit()"
-          class="inline-flex items-center justify-center rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+          class="inline-flex shrink-0 items-center justify-center rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
           aria-label="Abrir menú de navegación"
         >
           <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -34,25 +34,25 @@ import { ROLE_LABELS } from '../../../features/identity-access/models/user.model
           />
         </a>
 
-        <div>
-          <h1 class="text-sm sm:text-base font-bold text-slate-900">
+        <div class="min-w-0">
+          <h1 class="truncate text-sm sm:text-base font-bold text-slate-900">
             Sistema de Gestión Administrativa
           </h1>
-          <p class="hidden sm:block text-xs text-slate-500">
+          <p class="hidden sm:block truncate text-xs text-slate-500">
             Arco &amp; Metal Mecánica &mdash; Metapán, Santa Ana, El Salvador
           </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-3 sm:gap-4">
+      <div class="flex shrink-0 items-center gap-3 sm:gap-4 pr-1">
         @if (authService.currentUser(); as user) {
           <div class="flex items-center gap-3">
-            <div class="hidden md:block text-right">
-              <p class="text-xs font-semibold text-slate-800">{{ user.email }}</p>
-              <div class="flex items-center justify-end gap-1.5 mt-0.5">
+            <div class="hidden md:flex flex-col items-end text-right">
+              <p class="text-xs font-semibold text-slate-800 whitespace-nowrap">{{ user.email }}</p>
+              <div class="flex flex-wrap items-center justify-end gap-1.5 mt-0.5">
                 @for (role of user.roles; track role) {
                   <span
-                    class="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800"
+                    class="inline-flex items-center whitespace-nowrap rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800"
                   >
                     {{ roleLabels[role] }}
                   </span>

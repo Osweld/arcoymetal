@@ -1,0 +1,80 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-payroll-line-items
+      author: arcoymetal
+      changes:
+        - createTable:
+            tableName: payroll_line_items
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: payroll_item_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_payroll_line_items_item
+                    referencedTableName: payroll_items
+                    referencedColumnNames: id
+                    deleteCascade: true
+              - column:
+                  name: line_order
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: line_type
+                  type: varchar(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: concept_code
+                  type: varchar(60)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: decimal(10,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: unit
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: amount
+                  type: decimal(12,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+              - column:
+                  name: created_by
+                  type: uuid
+              - column:
+                  name: updated_by
+                  type: uuid
+        - createIndex:
+            tableName: payroll_line_items
+            indexName: idx_payroll_line_items_item_order
+            columns:
+              - column:
+                  name: payroll_item_id
+              - column:
+                  name: line_order

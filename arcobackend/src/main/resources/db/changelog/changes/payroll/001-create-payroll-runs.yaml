@@ -1,0 +1,108 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-payroll-runs
+      author: arcoymetal
+      changes:
+        - createTable:
+            tableName: payroll_runs
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: period_start
+                  type: date
+                  constraints:
+                    nullable: false
+              - column:
+                  name: period_end
+                  type: date
+                  constraints:
+                    nullable: false
+              - column:
+                  name: frequency
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: varchar(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: employee_count
+                  type: integer
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_gross
+                  type: decimal(12,2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_deductions
+                  type: decimal(12,2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_net
+                  type: decimal(12,2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_employer_contributions
+                  type: decimal(12,2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_calculated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: finalized_at
+                  type: timestamp with time zone
+              - column:
+                  name: finalized_by
+                  type: uuid
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+              - column:
+                  name: created_by
+                  type: uuid
+              - column:
+                  name: updated_by
+                  type: uuid
+        - createIndex:
+            tableName: payroll_runs
+            indexName: idx_payroll_runs_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: payroll_runs
+            indexName: idx_payroll_runs_period
+            columns:
+              - column:
+                  name: period_start
+              - column:
+                  name: period_end
